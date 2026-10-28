@@ -1,1 +1,40 @@
-[{"code":"HEYROOM10","eyebrow":{"id":"UNTUK PERJALANAN PERTAMAMU","en":"FOR YOUR FIRST JOURNEY"},"title":{"id":"Awal yang lebih menyenangkan.","en":"A little more joy from the start."},"description":{"id":"Contoh promo: diskon 10% untuk pemesanan pertama.","en":"Sample offer: 10% off your first booking."}},{"code":"LIBURANHEMAT","eyebrow":{"id":"WAKTUNYA MENGAMBIL JEDA","en":"TIME TO TAKE A BREAK"},"title":{"id":"Lebih lama, lebih berkesan.","en":"Stay longer, make more memories."},"description":{"id":"Contoh promo: hemat untuk perjalanan berikutnya.","en":"Sample offer: save on your next getaway."}}]
+[
+  {
+    "code": "HEYROOM10",
+    "eyebrow": {
+      "id": "UNTUK PERJALANAN PERTAMAMU",
+      "en": "FOR YOUR FIRST JOURNEY"
+    },
+    "title": {
+      "id": "Awal yang lebih menyenangkan.",
+      "en": "A little more joy from the start."
+    },
+    "description": {
+      "id": "Contoh promo: diskon 10% untuk pemesanan.",
+      "en": "Sample offer: 10% off your booking."
+    },
+    "active": true,
+    "discountType": "percentage",
+    "discountValue": 10,
+    "minimumNights": 1
+  },
+  {
+    "code": "LIBURANHEMAT",
+    "eyebrow": {
+      "id": "WAKTUNYA MENGAMBIL JEDA",
+      "en": "TIME TO TAKE A BREAK"
+    },
+    "title": {
+      "id": "Lebih lama, lebih berkesan.",
+      "en": "Stay longer, make more memories."
+    },
+    "description": {
+      "id": "Contoh promo: diskon Rp50.000 untuk minimal 2 malam.",
+      "en": "Sample offer: Rp50,000 off stays of at least 2 nights."
+    },
+    "active": true,
+    "discountType": "fixed",
+    "discountValue": 50000,
+    "minimumNights": 2
+  }
+]
