@@ -1,0 +1,50 @@
+[
+  {
+    "hotelId": 1,
+    "logo": "assets/hotel-logos/hotel-1.svg",
+    "active": true,
+    "isDemo": true
+  },
+  {
+    "hotelId": 2,
+    "logo": "assets/hotel-logos/hotel-2.svg",
+    "active": true,
+    "isDemo": true
+  },
+  {
+    "hotelId": 3,
+    "logo": "assets/hotel-logos/hotel-3.svg",
+    "active": true,
+    "isDemo": true
+  },
+  {
+    "hotelId": 4,
+    "logo": "assets/hotel-logos/hotel-4.svg",
+    "active": true,
+    "isDemo": true
+  },
+  {
+    "hotelId": 5,
+    "logo": "assets/hotel-logos/hotel-5.svg",
+    "active": true,
+    "isDemo": true
+  },
+  {
+    "hotelId": 6,
+    "logo": "assets/hotel-logos/hotel-6.svg",
+    "active": true,
+    "isDemo": true
+  },
+  {
+    "hotelId": 7,
+    "logo": "assets/hotel-logos/hotel-7.svg",
+    "active": true,
+    "isDemo": true
+  },
+  {
+    "hotelId": 8,
+    "logo": "assets/hotel-logos/hotel-8.svg",
+    "active": true,
+    "isDemo": true
+  }
+]
