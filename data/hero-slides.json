@@ -1,0 +1,38 @@
+{
+  "autoplayMs": 6500,
+  "slides": [
+    {
+      "id": "discover", "active": true,
+      "image": "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=2200&q=85",
+      "imagePosition": "center 55%",
+      "eyebrow": {"id": "TEMUKAN TEMPAT ISTIMEWAMU", "en": "FIND YOUR SPECIAL PLACE"},
+      "title": {"id": "Pergi lebih jauh.", "en": "Go a little further."},
+      "emphasis": {"id": "Merasa seperti di rumah.", "en": "Feel right at home."},
+      "description": {"id": "Dari pegunungan yang tenang hingga tepi pantai yang hangat. Temukan pengalaman menginap yang terasa tepat untukmu.", "en": "From tranquil mountains to sunlit shores. Find a stay that feels just right for you."},
+      "button": {"label": {"id": "Jelajahi destinasi", "en": "Explore destinations"}, "href": "#destinations"},
+      "caption": {"id": "JELAJAHI INDONESIA", "en": "EXPLORE INDONESIA"}
+    },
+    {
+      "id": "offers", "active": true,
+      "image": "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=2200&q=85",
+      "imagePosition": "center",
+      "eyebrow": {"id": "PENAWARAN PILIHAN", "en": "SPECIAL OFFERS"},
+      "title": {"id": "Waktunya mengambil jeda.", "en": "Time for a little escape."},
+      "emphasis": {"id": "Dengan penawaran istimewa.", "en": "With something special."},
+      "description": {"id": "Temukan contoh promo dan kode kupon untuk merencanakan perjalanan berikutnya bersama hey!Room.", "en": "Discover sample offers and coupon codes for your next hey!Room getaway."},
+      "button": {"label": {"id": "Lihat penawaran", "en": "Explore offers"}, "href": "#promos"},
+      "caption": {"id": "PROMO & INSPIRASI MENGINAP", "en": "OFFERS & STAY INSPIRATION"}
+    },
+    {
+      "id": "partnership", "active": true,
+      "image": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=2200&q=85",
+      "imagePosition": "center",
+      "eyebrow": {"id": "UNTUK PEMILIK HOTEL", "en": "FOR HOTEL OWNERS"},
+      "title": {"id": "Aset yang pulih.", "en": "Recovering assets."},
+      "emphasis": {"id": "Bisnis yang bertumbuh.", "en": "Growing businesses."},
+      "description": {"id": "Kenali pendekatan operator, virtual hotel operator, dan recovery hotel bersama hey!Room.", "en": "Explore hotel operations, virtual hotel management, and hotel recovery with hey!Room."},
+      "button": {"label": {"id": "Kenali kemitraan", "en": "Explore partnerships"}, "href": "#business"},
+      "caption": {"id": "HEY!ROOM · HOTEL PARTNERSHIP", "en": "HEY!ROOM · HOTEL PARTNERSHIP"}
+    }
+  ]
+}
