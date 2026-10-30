@@ -1,0 +1,1 @@
+[{"id":"HR-DEMO-001","userId":"member-demo","hotelName":"Lakeside Retreat","hotelId":2,"checkin":"2026-09-14","checkout":"2026-09-16","rooms":[{"name":"Deluxe","quantity":1,"guests":2}],"breakfast":true,"subtotal":1940000,"discount":0,"total":1940000,"status":"completed-demo","createdAt":"2026-09-01T10:00:00Z","pointsEarned":194}]

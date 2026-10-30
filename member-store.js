@@ -1,0 +1,20 @@
+(function(){
+ const KEY='heyroom-members-v1',SESSION='heyroom-session-v1';let state=null,loyalty=null,config=null;
+ const read=(store,key,fallback)=>{try{return JSON.parse(store.getItem(key))||fallback}catch{return fallback}},write=()=>localStorage.setItem(KEY,JSON.stringify(state));
+ const ready=Promise.all(['members','member-bookings','loyalty','auth-config'].map(n=>fetch('data/'+n+'.json').then(r=>{if(!r.ok)throw Error('Member data unavailable');return r.json()}))).then(([users,bookings,l,c])=>{loyalty=l;config=c;state=read(localStorage,KEY,null)||{users,bookings};write()});
+ const current=()=>{let s=read(sessionStorage,SESSION,null);return s&&Date.now()<s.expires?state?.users.find(u=>u.id===s.id)||null:null};
+ function session(u){sessionStorage.setItem(SESSION,JSON.stringify({id:u.id,expires:Date.now()+86400000}));return u}
+ async function hash(password,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(salt),iterations:100000,hash:'SHA-256'},k,256);return Array.from(new Uint8Array(b),n=>n.toString(16).padStart(2,'0')).join('')}
+ const fail=code=>{throw Error(code)};
+ async function register({name,email,password,phone}){await ready;email=email.trim().toLowerCase();if(state.users.some(u=>u.email.toLowerCase()===email))fail('email-exists');if(password.length<8)fail('short-password');const salt=crypto.randomUUID();let u={id:crypto.randomUUID(),name:name.trim(),email,phone:phone.trim(),city:'',provider:'manual',memberSince:new Date().toISOString().slice(0,10),passwordSalt:salt,passwordHash:await hash(password,salt)};state.users.push(u);write();return session(u)}
+ async function login(email,password){await ready;const u=state.users.find(u=>u.email.toLowerCase()===email.trim().toLowerCase()&&u.provider==='manual');if(!u||await hash(password,u.passwordSalt)!==u.passwordHash)fail('invalid-login');return session(u)}
+ async function googleDemo(){await ready;let u=state.users.find(u=>u.id==='google-demo');if(!u){u={id:'google-demo',name:'Google Demo Member',email:'google-demo@heyroom.test',phone:'',city:'',provider:'google-demo',memberSince:new Date().toISOString().slice(0,10)};state.users.push(u);write()}return session(u)}
+ async function googleVerified(profile){await ready;if(!profile||!profile.id||!profile.email||!profile.name)fail('invalid-google');const id='google-'+profile.id;let u=state.users.find(u=>u.id===id);if(!u){u={id,name:profile.name,email:profile.email,phone:'',city:'',provider:'google',memberSince:new Date().toISOString().slice(0,10)};state.users.push(u);write()}return session(u)}
+ function logout(){sessionStorage.removeItem(SESSION)}
+ function updateProfile(values){const u=current();if(!u)fail('login-required');u.name=values.name.trim();u.phone=values.phone.trim();u.city=values.city.trim();write();return u}
+ function bookings(){const u=current();return u?state.bookings.filter(b=>b.userId===u.id).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)):[]}
+ function saveBooking(data,id){const u=current();if(!u)fail('login-required');let existing=id&&state.bookings.find(b=>b.id===id&&b.userId===u.id);if(existing)return existing;const b={...data,id:'HR-'+crypto.randomUUID().slice(0,8).toUpperCase(),userId:u.id,status:'pending-demo',pointsEarned:0,createdAt:new Date().toISOString()};state.bookings.push(b);write();return b}
+ function membership(){const u=current(),p=loyalty.profiles.find(p=>p.userId===u?.id)||{points:0,nights:0};let tier=loyalty.tiers.filter(t=>t.minimumNights<=p.nights).at(-1),next=loyalty.tiers.find(t=>t.minimumNights>p.nights);return {...p,tier,next,config:loyalty}}
+ function returnPath(raw){try{const u=new URL(raw||'member.html',location.href);return u.origin===location.origin&&/\/(booking|member)\.html$/.test(u.pathname)?u.pathname.split('/').pop()+u.search+u.hash:'member.html'}catch{return 'member.html'}}
+ window.HeyMember={ready,current,register,login,googleDemo,googleVerified,logout,updateProfile,bookings,saveBooking,membership,returnPath,get config(){return config}};
+})();

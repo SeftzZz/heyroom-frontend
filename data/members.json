@@ -1,0 +1,13 @@
+[
+  {
+    "id": "member-demo",
+    "name": "Arya Demo",
+    "email": "member@heyroom.test",
+    "phone": "081234567890",
+    "city": "Bogor",
+    "provider": "manual",
+    "memberSince": "2026-01-10",
+    "passwordSalt": "heyroom-public-demo-only",
+    "passwordHash": "38b46838652c37c15adbfef6980b0eb0dd85e202fb8e6b362c42a82ce6d1b50b"
+  }
+]
