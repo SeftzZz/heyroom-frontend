@@ -14,6 +14,7 @@ class DemoData extends BaseController
         if (!in_array($name, self::FILES, true)) {
             throw PageNotFoundException::forPageNotFound();
         }
+        if(in_array($name,['members','member-bookings','property-applications','loyalty','auth-config'],true)) {throw PageNotFoundException::forPageNotFound();}
         $snapshot=(new \App\Libraries\PublishedContent())->snapshot();
         $data=$snapshot['modules'][$name]??json_decode(file_get_contents(APPPATH.'Data/'.$name.'.json'),true,512,JSON_THROW_ON_ERROR);
         if($name==='hotels') {$data=(new \App\Libraries\PublishedContent())->catalog($data);}

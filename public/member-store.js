@@ -1,22 +1,27 @@
 (function(){
- const KEY='heyroom-members-v1',SESSION='heyroom-session-v1';let state=null,loyalty=null,config=null;
- const read=(store,key,fallback)=>{try{return JSON.parse(store.getItem(key))||fallback}catch{return fallback}},write=()=>localStorage.setItem(KEY,JSON.stringify(state));
- const ready=Promise.all(['members','member-bookings','loyalty','auth-config','property-applications'].map(n=>fetch('data/'+n+'.json').then(r=>{if(!r.ok)throw Error('Member data unavailable');return r.json()}))).then(([users,bookings,l,c,applications])=>{loyalty=l;config=c;state=read(localStorage,KEY,null)||{users,bookings};if(!Array.isArray(state.applications))state.applications=applications;write()});
- const current=()=>{let s=read(sessionStorage,SESSION,null);return s&&Date.now()<s.expires?state?.users.find(u=>u.id===s.id)||null:null};
- function session(u){sessionStorage.setItem(SESSION,JSON.stringify({id:u.id,expires:Date.now()+86400000}));return u}
- async function hash(password,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(salt),iterations:100000,hash:'SHA-256'},k,256);return Array.from(new Uint8Array(b),n=>n.toString(16).padStart(2,'0')).join('')}
- const fail=code=>{throw Error(code)};
- async function register({name,email,password,phone}){await ready;email=email.trim().toLowerCase();if(state.users.some(u=>u.email.toLowerCase()===email))fail('email-exists');if(password.length<8)fail('short-password');const salt=crypto.randomUUID();let u={id:crypto.randomUUID(),name:name.trim(),email,phone:phone.trim(),city:'',provider:'manual',memberSince:new Date().toISOString().slice(0,10),passwordSalt:salt,passwordHash:await hash(password,salt)};state.users.push(u);write();return session(u)}
- async function login(email,password){await ready;const u=state.users.find(u=>u.email.toLowerCase()===email.trim().toLowerCase()&&u.provider==='manual');if(!u||await hash(password,u.passwordSalt)!==u.passwordHash)fail('invalid-login');return session(u)}
- async function googleDemo(){await ready;let u=state.users.find(u=>u.id==='google-demo');if(!u){u={id:'google-demo',name:'Google Demo Member',email:'google-demo@heyroom.test',phone:'',city:'',provider:'google-demo',memberSince:new Date().toISOString().slice(0,10)};state.users.push(u);write()}return session(u)}
- async function googleVerified(profile){await ready;if(!profile||!profile.id||!profile.email||!profile.name)fail('invalid-google');const id='google-'+profile.id;let u=state.users.find(u=>u.id===id);if(!u){u={id,name:profile.name,email:profile.email,phone:'',city:'',provider:'google',memberSince:new Date().toISOString().slice(0,10)};state.users.push(u);write()}return session(u)}
- function logout(){sessionStorage.removeItem(SESSION)}
- function updateProfile(values){const u=current();if(!u)fail('login-required');u.name=values.name.trim();u.phone=values.phone.trim();u.city=values.city.trim();write();return u}
- function bookings(){const u=current();return u?state.bookings.filter(b=>b.userId===u.id).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)):[]}
- function saveBooking(data,id){const u=current();if(!u)fail('login-required');let existing=id&&state.bookings.find(b=>b.id===id&&b.userId===u.id);if(existing)return existing;const b={...data,id:'HR-'+crypto.randomUUID().slice(0,8).toUpperCase(),userId:u.id,status:'pending-demo',pointsEarned:0,createdAt:new Date().toISOString()};state.bookings.push(b);write();return b}
- function applications(){const u=current();return u?state.applications.filter(a=>a.userId===u.id).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)):[]}
- function saveApplication(data,id){const u=current();if(!u)fail('login-required');if(!data.hotelName?.trim()||!data.ownerName?.trim()||!data.city?.trim()||!data.province?.trim()||!Number.isInteger(data.roomCount)||data.roomCount<1||data.roomCount>10000||!['operator','vho','recovery','evaluation'].includes(data.service)||!['operating','underperforming','closed','preopening'].includes(data.operatingStatus))fail('invalid-application');const previous=id&&state.applications.find(a=>a.id===id&&a.userId===u.id);if(previous)return previous;const a={...data,id:'HP-'+crypto.randomUUID().slice(0,8).toUpperCase(),userId:u.id,stage:'submitted',createdAt:new Date().toISOString()};state.applications.push(a);write();return a}
- function membership(){const u=current(),p=loyalty.profiles.find(p=>p.userId===u?.id)||{points:0,nights:0};let tier=loyalty.tiers.filter(t=>t.minimumNights<=p.nights).at(-1),next=loyalty.tiers.find(t=>t.minimumNights>p.nights);return {...p,tier,next,config:loyalty}}
+ let snapshot={user:null,bookings:[],applications:[],payments:[],loyalty:null,config:{allowGoogleDemo:false}},csrf='';
+ async function request(action,body){
+  const response=await fetch('member-api/'+action,{method:body===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','X-HeyRoom-CSRF':csrf},...(body===undefined?{}:{body:JSON.stringify(body)})});
+  const data=await response.json();if(!response.ok)throw Error(data.error||'service-unavailable');
+  if(data.csrf)csrf=data.csrf;return data;
+ }
+ const refresh=async()=>{snapshot=await request('snapshot');document.dispatchEvent(new Event('heyroom:member-updated'));return snapshot;};
+ const ready=refresh();
+ let refreshing=false;async function poll(){if(!snapshot.user||document.hidden||refreshing)return;refreshing=true;try{await refresh()}catch{}finally{refreshing=false}}
+ setInterval(poll,60000);document.addEventListener('visibilitychange',poll);
+ const current=()=>snapshot.user;
+ async function authenticate(action,data){await ready;await request(action,data);await refresh();return current();}
+ async function logout(){await ready;await request('logout',{});for(const key of Object.keys(sessionStorage))if(key.startsWith('heyroom-booking-draft-')||key==='heyroom-property-draft-v1')sessionStorage.removeItem(key);snapshot.user=null;snapshot.bookings=[];snapshot.applications=[];snapshot.payments=[];}
+ async function updateProfile(values){await ready;snapshot=await request('profile',values);return current();}
+ const sorted=rows=>[...rows].sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
+ async function save(action,data,id){
+  await ready;if(!current())throw Error('login-required');
+  if(id){const existing=(action==='booking'?snapshot.bookings:snapshot.applications).find(row=>row.id===id);if(existing)return existing;}
+  const result=await request(action,data);snapshot=result;
+  return (action==='booking'?snapshot.bookings:snapshot.applications).find(row=>row.id===result.id);
+ }
+ function membership(){const loyalty=snapshot.loyalty,p=loyalty.profiles.find(p=>p.userId===current()?.id)||{points:0,nights:0},tiers=[...loyalty.tiers].sort((a,b)=>a.minimumNights-b.minimumNights);return {...p,tier:tiers.filter(t=>t.minimumNights<=p.nights).at(-1)||tiers[0]||{name:'Member',minimumNights:0,benefits:{id:[],en:[]}},next:tiers.find(t=>t.minimumNights>p.nights),config:loyalty};}
  function returnPath(raw){try{const u=new URL(raw||'member',location.href);return u.origin===location.origin&&/\/(booking|member|partners)(?:\.html)?$/.test(u.pathname)?u.pathname.split('/').pop().replace(/\.html$/,'')+u.search+u.hash:'member'}catch{return 'member'}}
- window.HeyMember={ready,current,register,login,googleDemo,googleVerified,logout,updateProfile,bookings,saveBooking,applications,saveApplication,membership,returnPath,get config(){return config}};
+
+ window.HeyMember={ready,current,refresh,register:data=>authenticate('register',data),login:(email,password)=>authenticate('login',{email,password}),logout,updateProfile,bookings:()=>sorted(snapshot.bookings),applications:()=>sorted(snapshot.applications),payments:()=>snapshot.payments,saveBooking:(data,id)=>save('booking',data,id),saveApplication:(data,id)=>save('application',data,id),membership,returnPath,get config(){return snapshot.config},synced:true};
 })();

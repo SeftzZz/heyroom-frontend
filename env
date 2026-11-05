@@ -8,3 +8,6 @@ app.indexPage = ''
 # Public dashboard content (no admin credentials required)
 publishedcontent.baseURL = 'https://partnership.heyroom.id/'
 publishedcontent.cacheSeconds = 15
+
+# Private server-to-server member sync; never expose this key in JavaScript.
+# membersync.sharedKey = ''

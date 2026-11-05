@@ -65,7 +65,9 @@ foreach($r->modules() as $name=>$meta){
      if item.is_dir():shutil.copytree(item,qa/item.name,dirs_exist_ok=True)
      elif item.suffix in ['.js','.css']:shutil.copyfile(item,qa/item.name)
     (qa/'data').mkdir(exist_ok=True)
-    for item in (root/'app/Data').glob('*.json'):(qa/'data'/item.name).write_bytes(request(front+'data/'+item.name)[1])
+    for item in (root/'app/Data').glob('*.json'):
+     status,body,_=request(front+'data/'+item.name)
+     if status==200:(qa/'data'/item.name).write_bytes(body)
    # A new draft must never be visible before publication.
    draft="""require 'tests/bootstrap.php';$r=new App\\Libraries\\CmsRepository();$s=$r->read('hotels');$d=$s['draft'];$d[0]['name']='DRAFT MUST STAY PRIVATE';$r->save('hotels',$d,$s['revision'],'test');"""
    subprocess.run(php+['-r',draft],cwd=backend,env=env,check=True)

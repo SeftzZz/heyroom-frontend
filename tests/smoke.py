@@ -62,6 +62,9 @@ with tempfile.TemporaryFile() as log:
     assert response.read()==b''
   for f in (root/'app/Data').glob('*.json'):
    status,body,headers=request('data/'+f.name)
+   if f.stem in ['members','member-bookings','property-applications','loyalty','auth-config']:
+    assert status==404,(f,status)
+    continue
    assert status==200,(f,status,body[:1000])
    assert json.loads(body)==json.loads(f.read_text()),f
    assert 'application/json' in headers['Content-Type']

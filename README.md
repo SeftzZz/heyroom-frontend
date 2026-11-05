@@ -29,11 +29,12 @@ Tujuan setelah login menerima URL lama dan baru, lalu menormalkannya.
 
 ## Ruang lingkup
 
-Ini migrasi framework dan rendering halaman. Akun, pemesanan, loyalti dan
-pengajuan tetap simulasi JSON/browser. Data browser tidak dimigrasikan ke database.
-Google demo bukan autentikasi Google. Midtrans belum aktif. Tidak ada reservasi
-nyata. Kredensial pada fixture adalah akun uji publik. Jangan menaruh data
-produksi di app/Data karena endpoint demo dapat dibaca publik.
+Aplikasi CI4 menggunakan konten terpublikasi dari dashboard dan API member privat.
+Setelah koneksi server diaktifkan, akun, profil, permintaan pemesanan dan pengajuan
+tersimpan di backend, bukan localStorage. Riwayat/status, pembayaran manual dan
+saldo loyalti mengikuti modul dashboard. Pembayaran online dan login Google belum
+aktif. Permintaan baru menunggu konfirmasi hotel, bukan reservasi otomatis.
+Data demo lama di browser tidak diimpor otomatis dan tidak dijadikan akun server.
 
 ## Deploy dan validasi
 
@@ -71,8 +72,46 @@ live, cache, stale atau fallback. Perubahan stok bukan reservasi stok otomatis.
 Saat deploy backend pertama kali jalankan `php spark cms:publish-initial`,
 lalu pulihkan kepemilikan writable ke user PHP FPM. Perintah ini melewati
 modul yang sudah mempunyai versi terpublikasi.
-Akun, pemesanan, poin, pembayaran dan pengajuan browser tetap simulasi lokal;
-koneksi ini tidak mengirim data tersebut ke dashboard.
+Data privat memakai jalur member terautentikasi yang dijelaskan di bawah;
+endpoint konten publik tidak pernah memuat akun atau transaksi.
 
 Pengujian aturan: `node tests/content-rules.cjs`. Pengujian kedua aplikasi:
 `HEYROOM_BACKEND_PATH=/path/heyroom-backend python3 tests/content-sync.py`.
+
+## Sinkronisasi akun dan operasional
+
+Setelah pull kedua repo, jalankan satu kali di server yang menampung kedua aplikasi:
+
+    cd /www/wwwroot/heyroom.id
+    php spark members:connect /www/wwwroot/partnership.heyroom.id
+    chown www:www .env /www/wwwroot/partnership.heyroom.id/.env
+    chown -R www:www writable /www/wwwroot/partnership.heyroom.id/writable
+
+Perintah membuat shared key pada kedua .env tanpa mencetaknya, mempertahankan
+key yang sudah tersedia dan membuat backup .env. Jangan commit .env atau backup.
+Bila server terpisah, isi `membersync.sharedKey` dengan key acak minimal 64 karakter
+yang sama pada kedua .env melalui kanal aman. URL backend mengikuti
+`publishedcontent.baseURL`, wajib HTTPS pada production.
+
+Browser mengakses /member-api pada domain frontend. Session cookie host-only
+HttpOnly menyimpan sesi; bearer member hanya tersimpan di sesi PHP. CSRF dan Origin
+diperiksa pada gateway. Backend memvalidasi HMAC, timestamp, nonce sekali pakai
+dan kepemilikan member. Kata sandi di-hash oleh server, terpisah dari profil CMS.
+Tidak ada fallback login lokal atau API publik untuk dataset demo member.
+
+Pendaftaran membuat member di dashboard. Login bekerja lintas perangkat. Profil,
+pemesanan, pengajuan, catatan pembayaran milik sendiri dan loyalti disegarkan
+saat membuka halaman serta setiap 60 detik saat akun aktif. Perubahan status
+member menjadi inactive segera membatalkan akses pada request berikutnya.
+
+Pemesanan memakai harga/promosi/aturan terpublikasi dan stok yang dicek backend.
+Total dari browser diabaikan. Status awal pending, tidak menahan stok; konfirmasi
+manual hotel mengurangi stok yang tersedia. Tim wajib memeriksa stok sebelum
+konfirmasi karena dashboard editor bukan mesin alokasi stok otomatis. Permintaan
+dengan requestKey yang sama tidak digandakan. Pengajuan selalu berstatus submitted
+dan memerlukan persetujuan pemilik/perwakilan. Saldo poin/malam dan pembayaran
+manual dikelola tim; status booking tidak otomatis memberi poin atau menagih uang.
+
+Validasi dua aplikasi: `python3 tests/member-sync.py` (HEYROOM_BACKEND_PATH bila
+checkout backend berbeda). Menguji autentikasi, CSRF/HMAC/replay, kepemilikan,
+harga server, stok, idempotensi, pembaruan dashboard, logout dan penonaktifan.
