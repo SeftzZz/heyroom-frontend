@@ -10,6 +10,8 @@ base=f'http://127.0.0.1:{port}/'
 env=dict(os.environ,CI_ENVIRONMENT='testing')
 # CI configuration environment overrides use dot-separated keys.
 env['app.baseURL']=base
+env['publishedcontent.baseURL']='http://127.0.0.1:1/'
+env['publishedcontent.cacheSeconds']='0'
 def request(path):
  try:
   with urllib.request.urlopen(base+path) as r:return r.status,r.read(),r.headers

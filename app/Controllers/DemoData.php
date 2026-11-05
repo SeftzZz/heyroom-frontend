@@ -14,7 +14,11 @@ class DemoData extends BaseController
         if (!in_array($name, self::FILES, true)) {
             throw PageNotFoundException::forPageNotFound();
         }
-        $data = json_decode(file_get_contents(APPPATH . 'Data/' . $name . '.json'), true, 512, JSON_THROW_ON_ERROR);
+        $snapshot=(new \App\Libraries\PublishedContent())->snapshot();
+        $data=$snapshot['modules'][$name]??json_decode(file_get_contents(APPPATH.'Data/'.$name.'.json'),true,512,JSON_THROW_ON_ERROR);
+        if($name==='hotels') {$data=(new \App\Libraries\PublishedContent())->catalog($data);}
+        if($name==='promos') {$data=array_values(array_filter($data,fn($p)=>$p['active']??false));usort($data,fn($a,$b)=>($a['sortOrder']??0)<=>($b['sortOrder']??0));}
+        $this->response->setHeader('X-HeyRoom-Content',$snapshot['source']);
         return $this->response->setHeader('Cache-Control', 'no-store')
             ->setHeader('X-Content-Type-Options', 'nosniff')->setJSON($data);
     }

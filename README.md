@@ -52,3 +52,27 @@ Pemeriksaan HTTP terintegrasi (Python 3, memulai server PHP sementara):
 
 Menguji route bersih dan alias, render halaman, aset, endpoint JSON serta
 penolakan jalur internal. Pengujian ini tidak menjalankan interaksi browser.
+
+## Koneksi konten dashboard
+
+Frontend mengambil konten publik terpublikasi dari
+https://partnership.heyroom.id/api/v1/site melalui server CI4. Pengaturan opsional
+di .env: `publishedcontent.baseURL = 'https://partnership.heyroom.id/'`
+dan `publishedcontent.cacheSeconds = 15`. Nama prefix environment harus lowercase.
+
+Hotel/kamar aktif, harga, stok, promo, slider, destinasi, jaringan hotel,
+teks dua bahasa, kemitraan, navigasi/footer, brand, halaman legal dan aturan
+sarapan/pajak/biaya memakai konten dashboard. Simpan draft lalu Publikasikan
+di dashboard; perubahan terlihat setelah cache maksimal 15 detik.
+Jika API gagal, salinan terakhir dipakai hingga 30 hari; sebelum ada salinan,
+fixture lokal menjadi cadangan. Header X-HeyRoom-Content menunjukkan
+live, cache, stale atau fallback. Perubahan stok bukan reservasi stok otomatis.
+
+Saat deploy backend pertama kali jalankan `php spark cms:publish-initial`,
+lalu pulihkan kepemilikan writable ke user PHP FPM. Perintah ini melewati
+modul yang sudah mempunyai versi terpublikasi.
+Akun, pemesanan, poin, pembayaran dan pengajuan browser tetap simulasi lokal;
+koneksi ini tidak mengirim data tersebut ke dashboard.
+
+Pengujian aturan: `node tests/content-rules.cjs`. Pengujian kedua aplikasi:
+`HEYROOM_BACKEND_PATH=/path/heyroom-backend python3 tests/content-sync.py`.

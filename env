@@ -4,3 +4,7 @@ app.baseURL = 'https://heyroom.id/'
 app.indexPage = ''
 # Local: CI_ENVIRONMENT = development
 # Local: app.baseURL = 'http://localhost:8080/'
+
+# Public dashboard content (no admin credentials required)
+publishedcontent.baseURL = 'https://partnership.heyroom.id/'
+publishedcontent.cacheSeconds = 15
