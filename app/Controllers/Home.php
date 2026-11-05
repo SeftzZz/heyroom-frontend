@@ -28,4 +28,19 @@ class Home extends BaseController
         if(empty($cms['pages']['legal'][$type])) {throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();}
         return view('pages/legal',['cms'=>$cms,'contentSource'=>$snapshot['source'],'legalType'=>$type]);
     }
+    public function information(string $module): string
+    {
+        if(!in_array($module,['terms-content','contact-content'],true)) {throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();}
+        $snapshot=(new PublishedContent())->snapshot();$cms=$snapshot['modules'];
+        $content=$cms[$module]??null;
+        if(!$content||($content['active']??false)!==true) {throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();}
+        $this->response->setHeader('X-HeyRoom-Content',$snapshot['source'])->setHeader('Cache-Control','no-store');
+        return view('pages/information',['cms'=>$cms,'content'=>$content,'informationType'=>$module==='terms-content'?'terms':'contact']);
+    }
+    public function informationAlias(string $type)
+    {
+        return redirect()->to(base_url($type==='terms'?'terms':'contact'),301);
+    }
+
 }
+

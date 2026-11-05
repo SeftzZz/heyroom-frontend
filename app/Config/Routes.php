@@ -10,7 +10,13 @@ foreach (['booking', 'login', 'register', 'member', 'partners'] as $page) {
 }
 $routes->match(['get', 'head'], 'data/([a-z-]+)\.json', 'DemoData::show/$1');
 
-foreach (['privacy','terms','cancellation'] as $legal) { $routes->match(['get','head'], $legal, 'Home::legal/'.$legal); }
+foreach (['privacy','cancellation'] as $legal) { $routes->match(['get','head'], $legal, 'Home::legal/'.$legal); }
 
 $routes->get('member-api/snapshot', 'MemberGateway::handle/snapshot');
 $routes->post('member-api/(:segment)', 'MemberGateway::handle/$1');
+
+
+$routes->match(['get','head'], 'terms', 'Home::information/terms-content');
+$routes->match(['get','head'], 'contact', 'Home::information/contact-content');
+$routes->match(['get','head'], 'terms-and-conditions', 'Home::informationAlias/terms');
+$routes->match(['get','head'], 'contact-us', 'Home::informationAlias/contact');
