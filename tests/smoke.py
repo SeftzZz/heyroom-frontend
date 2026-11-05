@@ -46,6 +46,18 @@ with tempfile.TemporaryFile() as log:
    except urllib.error.HTTPError as redirect:
     assert redirect.code==301,(old,redirect.code)
     assert redirect.headers['Location']==base+new+'?'+query,(old,redirect.headers['Location'])
+  for old,new in [('index.html',''),*[(p+'.html',p) for p in ['booking','login','register','member','partners']]]:
+   try:
+    opener.open(urllib.request.Request(base+old+'?'+query,method='HEAD'))
+    raise AssertionError('Expected HEAD redirect: '+old)
+   except urllib.error.HTTPError as redirect:
+    assert redirect.code==301,('HEAD',old,redirect.code)
+    assert redirect.headers['Location']==base+new+'?'+query
+    assert redirect.read()==b''
+  for page in ['', 'booking', 'login', 'register', 'member', 'partners', 'data/hotels.json']:
+   with opener.open(urllib.request.Request(base+page,method='HEAD')) as response:
+    assert response.status==200,('HEAD',page,response.status)
+    assert response.read()==b''
   for f in (root/'app/Data').glob('*.json'):
    status,body,headers=request('data/'+f.name)
    assert status==200,(f,status,body[:1000])
@@ -55,7 +67,7 @@ with tempfile.TemporaryFile() as log:
    assert request(path)[0]==404,path
   status,body,_=request('assets/heyroom-logo.png')
   assert status==200 and body.startswith(b'\x89PNG'),status
-  print('Passed: canonical pages, six legacy 301 redirects with exact queries, rendered assets, JSON endpoints and blocked paths.')
+  print('Passed: GET/HEAD canonical pages and six legacy 301 redirects with exact queries, assets, JSON endpoints and blocked paths.')
  finally:
   proc.terminate();proc.wait(timeout=10)
   if proc.returncode not in [0,-15]:
