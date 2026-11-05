@@ -23,8 +23,9 @@ PHP 8.2+ dengan intl dan mbstring; Composer 2.0.14+.
 - writable: log, session, cache framework.
 
 Route: /, /booking, /login, /register, /member, /partners.
-Alias .html dipertahankan untuk bookmark, navigasi JavaScript, query tanggal
-dan hotel, serta returnTo login. Anchor lokal tetap menuju halaman yang sama.
+URL lama .html dialihkan 301 ke URL bersih dan mempertahankan query tanggal,
+hotel, serta returnTo login. Semua tautan internal memakai URL bersih.
+Tujuan setelah login menerima URL lama dan baru, lalu menormalkannya.
 
 ## Ruang lingkup
 

@@ -35,6 +35,17 @@ with tempfile.TemporaryFile() as log:
     assert len(re.findall(r'<header\b',html))==1,path
     for asset in re.findall(r'(?:src|href)="([^"]+)"',html):
      if asset.startswith(base): assert request(asset[len(base):])[0]==200,asset
+  class NoRedirect(urllib.request.HTTPRedirectHandler):
+   def redirect_request(self,*args):return None
+  opener=urllib.request.build_opener(NoRedirect())
+  query='hotel=2&checkin=2026-11-10&checkout=2026-11-12&returnTo=booking.html%3Fhotel%3D2&promo=a%2Bb'
+  for old,new in [('index.html',''),*[(p+'.html',p) for p in ['booking','login','register','member','partners']]]:
+   try:
+    opener.open(base+old+'?'+query)
+    raise AssertionError('Expected redirect: '+old)
+   except urllib.error.HTTPError as redirect:
+    assert redirect.code==301,(old,redirect.code)
+    assert redirect.headers['Location']==base+new+'?'+query,(old,redirect.headers['Location'])
   for f in (root/'app/Data').glob('*.json'):
    status,body,headers=request('data/'+f.name)
    assert status==200,(f,status,body[:1000])
@@ -44,7 +55,7 @@ with tempfile.TemporaryFile() as log:
    assert request(path)[0]==404,path
   status,body,_=request('assets/heyroom-logo.png')
   assert status==200 and body.startswith(b'\x89PNG'),status
-  print('Passed: 12 page URLs, rendered assets, 10 JSON endpoints, and 7 blocked paths.')
+  print('Passed: canonical pages, six legacy 301 redirects with exact queries, rendered assets, JSON endpoints and blocked paths.')
  finally:
   proc.terminate();proc.wait(timeout=10)
   if proc.returncode not in [0,-15]:
