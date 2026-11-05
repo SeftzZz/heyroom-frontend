@@ -1,28 +1,53 @@
-# hey!Room frontend
+# HeyRoom CodeIgniter 4
 
-Website hotel booking dan kemitraan hotel hey!Room, menggunakan HTML, CSS, JavaScript, dan JSON tanpa proses build.
+Migrasi ke CodeIgniter 4 App Starter 4.7.6. Desain, pencarian lokasi, date range,
+slider JSON, multi kamar, sarapan Rp50.000 per tamu, promo, tema, bahasa,
+member, loyalti, dan pengajuan properti dipertahankan.
 
 ## Menjalankan
 
-```bash
-python3 -m http.server 8000
-```
+PHP 8.2+ dengan intl dan mbstring; Composer 2.0.14+.
 
-Buka http://localhost:8000. Gunakan server HTTP agar data JSON dapat dimuat.
+    composer install
+    cp env .env
+    # Untuk lokal ubah CI_ENVIRONMENT=development dan app.baseURL=http://localhost:8080/
+    php spark serve
 
-## Fitur
+## Struktur
 
-- Pencarian destinasi Select2, lokasi perangkat, dan kalender rentang tanggal.
-- Halaman pemesanan dengan ringkasan harga, kode promo, serta opsi sarapan Rp50.000 per tamu per pemesanan.
-- Bahasa Indonesia/Inggris, tema terang/gelap, navbar sticky, dan menu responsif.
-- Konten Hotel Operator, Virtual Hotel Operator, Recovery Hotel, dan model kemitraan.
-- Logo transparan di assets/heyroom-logo.png.
+- app/Controllers/Home.php: enam halaman melalui routing CI4.
+- app/Views/layouts, partials, pages: layout bersama, header, dan halaman.
+- app/Controllers/DemoData.php: endpoint JSON dengan whitelist.
+- app/Data: fixture JSON di luar document root.
+- public: front controller, aset, JavaScript, CSS, logo.
+- writable: log, session, cache framework.
 
-## Data
+Route: /, /booking, /login, /register, /member, /partners.
+Alias .html dipertahankan untuk bookmark, navigasi JavaScript, query tanggal
+dan hotel, serta returnTo login. Anchor lokal tetap menuju halaman yang sama.
 
-- data/hotels.json: hotel dan harga contoh.
-- data/promos.json: kode, jenis/nilai diskon, status aktif, dan minimum malam.
+## Ruang lingkup
 
-Booking dan pembayaran masih simulasi. Backend reservasi dan Midtrans belum diimplementasikan. Validasi harga/promo di sisi server diperlukan sebelum transaksi nyata.
+Ini migrasi framework dan rendering halaman. Akun, pemesanan, loyalti dan
+pengajuan tetap simulasi JSON/browser. Data browser tidak dimigrasikan ke database.
+Google demo bukan autentikasi Google. Midtrans belum aktif. Tidak ada reservasi
+nyata. Kredensial pada fixture adalah akun uji publik. Jangan menaruh data
+produksi di app/Data karena endpoint demo dapat dibaca publik.
 
-Foto, font, Select2, jQuery, dan Flatpickr menggunakan layanan eksternal. Geolokasi dan clipboard membutuhkan izin browser serta HTTPS atau localhost.
+## Deploy dan validasi
+
+Lihat docs/DEPLOY-CI4.md. Hosting static ChatGPT Sites tidak menjalankan PHP.
+Gunakan server PHP heyroom.id dengan document root public.
+
+    php spark routes
+    php tests/verify-migration.php
+
+Sumber starter: https://github.com/codeigniter4/appstarter/tree/v4.7.6
+Lisensi starter: LICENSE-CI4; lisensi HeyRoom: LICENSE.
+
+Pemeriksaan HTTP terintegrasi (Python 3, memulai server PHP sementara):
+
+    python3 tests/smoke.py
+
+Menguji route bersih dan alias, render halaman, aset, endpoint JSON serta
+penolakan jalur internal. Pengujian ini tidak menjalankan interaksi browser.
