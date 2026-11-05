@@ -1,0 +1,6 @@
+# Copy to .env and customize. Do not commit .env.
+CI_ENVIRONMENT = production
+app.baseURL = 'https://heyroom.id/'
+app.indexPage = ''
+# Local: CI_ENVIRONMENT = development
+# Local: app.baseURL = 'http://localhost:8080/'

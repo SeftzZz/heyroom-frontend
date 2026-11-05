@@ -1,0 +1,4 @@
+# Configure DocumentRoot as public. Deny the project root.
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
