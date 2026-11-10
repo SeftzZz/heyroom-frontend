@@ -25,7 +25,9 @@ class Payments extends BaseController
         $record=(new PaymentStore())->transact($id,fn(&$r)=>$r);
         if($record&&$record['userId']!==$snapshot['user']['id'])throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
         $csrf=session()->get('payment_csrf');if(!$csrf){$csrf=bin2hex(random_bytes(32));session()->set('payment_csrf',$csrf);}
-        return view('pages/payment',['cms'=>(new PublishedContent())->snapshot()['modules'],'booking'=>$booking,'record'=>$record,'enabled'=>Ipaymu::configured()->enabled(),'mode'=>Ipaymu::configured()->mode(),'eligible'=>PaymentStore::eligible($booking,$snapshot['payments']??[]),'paymentCsrf'=>$csrf,'message'=>session()->getFlashdata('payment_message')]);
+        $api=Ipaymu::configured();$eligible=PaymentStore::eligible($booking,$snapshot['payments']??[]);
+        $checkoutUrl=$api->enabled()&&$eligible&&$record&&$record['status']==='pending'&&$record['mode']===$api->mode()&&(int)$record['amount']===(int)$booking['total']&&$api->checkoutUrl($record['url']??'')?$record['url']:null;
+        return view('pages/payment',['cms'=>(new PublishedContent())->snapshot()['modules'],'booking'=>$booking,'record'=>$record,'enabled'=>Ipaymu::configured()->enabled(),'mode'=>Ipaymu::configured()->mode(),'eligible'=>PaymentStore::eligible($booking,$snapshot['payments']??[]),'checkoutUrl'=>$checkoutUrl,'paymentCsrf'=>$csrf,'message'=>session()->getFlashdata('payment_message')]);
     }
     public function start(string $id)
     {

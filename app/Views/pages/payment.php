@@ -21,12 +21,17 @@
 <?php endif; ?>
 <?php if(!$enabled): ?><p><?= $en?'Online payment is not yet available. Contact support for assistance.':'Pembayaran online belum tersedia. Hubungi support untuk bantuan.' ?></p>
 <?php elseif(!$eligible): ?><p><?= $en?'Payment requires a confirmed booking with no existing payment. Contact the hotel team for confirmation or reconciliation.':'Pembayaran memerlukan pesanan terkonfirmasi tanpa pembayaran sebelumnya. Hubungi tim hotel untuk konfirmasi atau pemeriksaan pembayaran.' ?></p>
-<?php elseif(!$record||$record['status']==='pending'): ?>
+<?php endif; ?>
+<?php if(!$record||$record['status']==='pending'): ?>
+<?php if(!empty($checkoutUrl)): ?>
+<p><a class="nav-cta" href="<?= esc($checkoutUrl,'attr') ?>"><?= $en?'Continue to iPaymu Payment':'Lanjut ke Pembayaran iPaymu' ?> ↗</a></p>
+<?php else: ?>
 <form class="information-payment" method="post" action="<?= esc(base_url('payment/'.$booking['id'].'/start'),'attr') ?>">
 <input type="hidden" name="payment_csrf" value="<?= esc($paymentCsrf,'attr') ?>">
 <label><input type="checkbox" name="consent" value="yes" required> <?= $en?'I have read and accept the':'Saya telah membaca dan menyetujui' ?> <a href="<?= esc(base_url('terms'),'attr') ?>">Terms &amp; Conditions</a>, <a href="<?= esc(base_url('refund-policy'),'attr') ?>">Refund Policy</a> <?= $en?'and property booking terms.':'serta ketentuan properti pada pesanan.' ?></label>
-<p><button class="nav-cta" type="submit"><?= $en?'Pay with iPaymu':'Bayar dengan iPaymu' ?></button></p>
+<p><button class="nav-cta" type="submit" <?= !$enabled||!$eligible?'disabled aria-disabled="true"':'' ?>><?= $en?'Continue to iPaymu Payment':'Lanjut ke Pembayaran iPaymu' ?> ↗</button></p>
 </form>
+<?php endif; ?>
 <?php endif; ?>
 <p><?= $en?'Payment does not change stay dates or property conditions. Do not pay again if funds were deducted.':'Pembayaran tidak mengubah tanggal menginap atau ketentuan properti. Jangan membayar ulang jika dana telah terpotong.' ?></p>
 <a class="information-support" href="<?= esc(base_url('contact'),'attr') ?>"><?= $en?'Contact support':'Hubungi bantuan' ?> ↗</a>
