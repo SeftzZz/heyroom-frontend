@@ -27,7 +27,7 @@ class PublishedContent
             if(!isset($value['modules'])||!is_array($value['modules'])) {throw new \RuntimeException('Invalid content response');}
             $modules=array_intersect_key($value['modules'],array_flip([
                 'hotels','hero-slides','promos','destinations','hotel-partners','translations',
-                'terms-content','contact-content','pages','partner-content','booking-settings','navigation','site-settings','availability',
+                'terms-content','contact-content','faq-content','refund-content','pages','partner-content','booking-settings','navigation','site-settings','availability',
             ]));
             $data=['modules'=>$modules,'revisions'=>$value['revisions']??[]];
             if($config->cacheSeconds>0) {$cache->save($key,$data,$config->cacheSeconds);}
@@ -48,4 +48,5 @@ class PublishedContent
         return $hotels;
     }
 }
+
 
