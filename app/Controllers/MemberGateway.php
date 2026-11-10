@@ -33,9 +33,16 @@ class MemberGateway extends BaseController
                 $session->regenerate(true);$session->set('member_token',$data['token']);unset($data['token']);
             }
             if($action==='logout'&&$status===200||$status===401){$session->remove('member_token');$session->regenerate(true);}
-            if($action==='snapshot')$data['csrf']=$csrf;
+            if($action==='snapshot'){
+                $data['csrf']=$csrf;
+                if(!empty($data['user']['id']))foreach($data['bookings']??[] as $booking){
+                    $record=(new \App\Libraries\PaymentStore())->transact($booking['id'],fn(&$r)=>$r);
+                    if($record&&$record['userId']===$data['user']['id'])$data['payments'][]=['id'=>$record['reference'],'bookingId'=>$booking['id'],'provider'=>'iPaymu','reference'=>$record['reference'],'amount'=>$record['amount'],'status'=>($record['mode']==='sandbox'?'sandbox-':'').$record['status'],'recordedAt'=>$record['verifiedAt']??$record['createdAt']];
+                }
+            }
             return $this->response->setStatusCode($status)->setJSON($data);
         }catch(\JsonException|\InvalidArgumentException $e){log_message('error','Gateway JSON: {message}',['message'=>$e->getMessage()]);return $this->response->setStatusCode(422)->setJSON(['error'=>'invalid-input']);}
         catch(\Throwable $e){return $this->response->setStatusCode(503)->setJSON(['error'=>'service-unavailable']);}
     }
 }
+

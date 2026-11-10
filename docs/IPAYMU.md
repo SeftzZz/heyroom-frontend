@@ -1,0 +1,38 @@
+# Frontend iPaymu integration
+
+Public pages: `/faq`, `/refund-policy`, `/terms` and `/contact`. FAQ, Refund Policy and updated initial Terms live in `app/Data/information.json`. Terms published from the dashboard take precedence when their `lastUpdated` is 2026-11-10 or later; older initial terms are replaced by the updated frontend copy. The existing Contact Us module remains authoritative for contact details. These frontend additions do not add new dashboard modules.
+
+Members open **Pembayaran & status iPaymu** from a booking. The server obtains the authenticated member snapshot from the dashboard, checks ownership and requires a confirmed booking with no existing manual payment. Pending requests must first be confirmed by the hotel. Amounts come from the backend booking total, never the browser. Production payment should only be enabled for real properties and prices after operational confirmation is in place.
+
+## Server configuration
+
+Pull the frontend repository and set these values in the server `.env` (not in Git or dashboard public content):
+
+```ini
+ipaymu.enabled = true
+ipaymu.mode = sandbox
+ipaymu.va = 'YOUR_SANDBOX_VA'
+ipaymu.apiKey = 'YOUR_SANDBOX_API_KEY'
+```
+
+The existing `membersync.sharedKey` and `publishedcontent.baseURL` settings must remain configured. `writable/` must be writable by the web user. Payment records are stored atomically under `writable/ipaymu/`, outside the public document root. Include this directory in server backups; do not delete payment records to retry transactions. One frontend server is assumed.
+
+Use separate production credentials and `ipaymu.mode = production` only after a successful sandbox test. Register the production server static IP and domain with iPaymu. Do not paste API keys into chat, frontend JavaScript or the public content API.
+
+Configure iPaymu callback content type as `application/json` (form-urlencoded normalization is also supported). Each checkout request supplies its own HTTPS callback at `/ipaymu/notify/{booking}/{random-token}`, plus return/cancel URLs at `/payment/{booking}`. Preserve this per-request notify URL, including its random token; do not replace it with a generic callback. No global CSRF protection is disabled: payment forms use a session token and same-origin checks; the provider callback uses its token, signature and authenticated transaction verification. Avoid logging callback URL tokens at the reverse proxy.
+
+## Verification and reconciliation
+
+The return URL never marks an order paid. The callback validates X-Signature, checks the transaction with the signed iPaymu Transaction API, and matches the provider session, merchant reference and amount. Replayed or delayed notifications cannot downgrade a paid/refunded record. The member snapshot includes frontend iPaymu records. The **Periksa status** action rechecks an already associated provider transaction.
+
+The dashboard's manual payment module is unchanged. Verified iPaymu records in this frontend are not automatically written to that module or used to award loyalty points; operations must reconcile dashboard records using the provider reference. Hotel confirmation and payment verification remain separate statuses. Refund requests are handled by support; this change does not initiate automatic refunds.
+
+If an initial provider request times out or produces an ambiguous result, its `creating` record blocks another charge. Contact iPaymu/support to reconcile instead of deleting the record or creating a second transaction. Expired, failed or cancelled sessions similarly require review before a new payment attempt. Closing checkout does not itself cancel a payment.
+
+Run `php tests/ipaymu.php`. Tests use an injected provider transport and temporary local records; they do not contact iPaymu or charge money. Live sandbox/end-to-end payment verification requires merchant credentials. Check these deployment flows: anonymous payment access, another member's booking, unconfirmed booking, confirmed booking checkout, payment return before callback, signed callback, duplicate callback and recorded manual payment.
+
+Official implementation references:
+- https://docs.ipaymu.com/en/docs/payment/redirect-payment
+- https://docs.ipaymu.com/en/docs/signature
+- https://docs.ipaymu.com/en/docs/callback
+- https://docs.ipaymu.com/id/docs/transaction/check-transaction

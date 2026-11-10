@@ -1,0 +1,254 @@
+{
+  "terms": {
+    "active": true,
+    "title": {
+      "id": "Syarat dan Ketentuan",
+      "en": "Terms & Conditions"
+    },
+    "intro": {
+      "id": "Syarat penggunaan layanan informasi dan pemesanan akomodasi HeyRoom. Bacalah bersama Refund Policy dan kebijakan properti sebelum mengajukan atau membayar pesanan.",
+      "en": "Terms for using HeyRoom accommodation information and booking services. Read these together with the Refund Policy and property policies before submitting or paying for a booking."
+    },
+    "lastUpdated": "2026-11-10",
+    "sections": [
+      {
+        "title": {
+          "id": "Layanan dan informasi properti",
+          "en": "Services and property information"
+        },
+        "body": {
+          "id": "HeyRoom membantu Anda mencari akomodasi dan mengajukan pemesanan. Fasilitas, lokasi, kapasitas, ketersediaan dan kebijakan mengikuti informasi properti. Hubungi support@heyroom.id jika informasi yang Anda perlukan belum jelas.",
+          "en": "HeyRoom helps you find accommodation and submit bookings. Facilities, location, capacity, availability and policies follow property information. Contact support@heyroom.id if you need clarification."
+        }
+      },
+      {
+        "title": {
+          "id": "Akun dan data pemesan",
+          "en": "Accounts and guest details"
+        },
+        "body": {
+          "id": "Gunakan nama, email dan nomor telepon yang benar serta dapat dihubungi. Jaga kerahasiaan kata sandi dan jangan gunakan akun orang lain. Pemesan bertanggung jawab memeriksa nama tamu, tanggal, jumlah kamar dan jumlah tamu sebelum melanjutkan.",
+          "en": "Use accurate, reachable contact details. Keep passwords confidential and do not use another person's account. Review guest names, dates, rooms and guest counts before proceeding."
+        }
+      },
+      {
+        "title": {
+          "id": "Permintaan dan konfirmasi pemesanan",
+          "en": "Booking requests and confirmation"
+        },
+        "body": {
+          "id": "Nomor pemesanan menunjukkan permintaan telah tersimpan, bukan jaminan kamar. Status menunggu konfirmasi belum menahan stok. Tim hotel memeriksa ketersediaan dan memperbarui status. Pembayaran iPaymu hanya tersedia untuk pesanan yang telah dikonfirmasi hotel dan belum dibayar.",
+          "en": "A booking reference records your request and does not guarantee a room. Pending requests do not hold inventory. The hotel reviews availability and updates the status. iPaymu payment is available only for hotel-confirmed, unpaid bookings."
+        }
+      },
+      {
+        "title": {
+          "id": "Harga, promo dan pembayaran",
+          "en": "Prices, promotions and payment"
+        },
+        "body": {
+          "id": "Harga dihitung dalam Rupiah sesuai kamar, malam menginap, sarapan, pajak dan biaya layanan yang ditampilkan. Server menghitung ulang total saat pesanan disimpan. Promo mengikuti masa berlaku dan persyaratannya. Saat tersedia, pembayaran dilakukan melalui halaman aman iPaymu; jangan membayar di luar instruksi resmi. Kembali ke website bukan bukti pembayaran: status harus diverifikasi server.",
+          "en": "Prices are in Indonesian Rupiah and include the room, stay length, breakfast, taxes and service fees displayed. The server recalculates totals when saving. Promotions have their own conditions. Where available, payments use iPaymu's hosted checkout. Returning to the website does not prove payment; the server must verify its status."
+        }
+      },
+      {
+        "title": {
+          "id": "Check-in dan ketentuan properti",
+          "en": "Check-in and property rules"
+        },
+        "body": {
+          "id": "Ikuti waktu check-in/check-out, kapasitas, persyaratan identitas dan aturan masing-masing properti. Permintaan khusus bergantung ketersediaan dan perlu dikonfirmasi. Perubahan tanggal atau kamar memerlukan pemeriksaan ulang harga dan ketersediaan oleh tim hotel.",
+          "en": "Follow each property's check-in/out times, capacity, identity requirements and rules. Special requests depend on availability and confirmation. Date or room changes require the hotel to recheck prices and availability."
+        }
+      },
+      {
+        "title": {
+          "id": "Pembatalan dan pengembalian dana",
+          "en": "Cancellations and refunds"
+        },
+        "body": {
+          "id": "Kelayakan pembatalan dan pengembalian dana mengikuti kebijakan properti serta konfirmasi pesanan. Baca Refund Policy atau hubungi tim sebelum membayar jika ketentuan belum tersedia. Pembatalan status tidak otomatis mengembalikan dana.",
+          "en": "Cancellation and refund eligibility follow property policies and booking confirmation. Read the Refund Policy or contact the team before paying if terms are unavailable. Cancelling a booking status does not automatically issue a refund."
+        }
+      },
+      {
+        "title": {
+          "id": "Dukungan dan pembaruan",
+          "en": "Support and updates"
+        },
+        "body": {
+          "id": "Pertanyaan atau keluhan dapat disampaikan melalui Contact Us, support@heyroom.id atau +62 877-4756-0066 dengan menyebut nomor pesanan. Ketentuan dapat diperbarui; periksa versi yang berlaku saat membuat pesanan baru.",
+          "en": "For questions or complaints, use Contact Us, support@heyroom.id or +62 877-4756-0066 and include your booking reference. Terms may be updated; check the applicable version for each new booking."
+        }
+      }
+    ]
+  },
+  "refund": {
+    "active": true,
+    "title": {
+      "id": "Kebijakan Pengembalian Dana",
+      "en": "Refund Policy"
+    },
+    "intro": {
+      "id": "Panduan mengajukan pembatalan dan pengembalian dana untuk pemesanan HeyRoom. Persetujuan dan jumlah pengembalian mengikuti ketentuan properti pada pesanan Anda.",
+      "en": "How to request a cancellation or refund for a HeyRoom booking. Approval and refund amounts follow the property terms for your booking."
+    },
+    "lastUpdated": "2026-11-10",
+    "sections": [
+      {
+        "title": {
+          "id": "Kelayakan pengembalian",
+          "en": "Refund eligibility"
+        },
+        "body": {
+          "id": "Pemesanan yang dapat dibatalkan mengikuti batas waktu, biaya pembatalan dan ketentuan properti yang disepakati saat konfirmasi. Tarif non-refundable atau keterlambatan pembatalan dapat membatasi pengembalian. Jika ketentuan belum jelas, minta penjelasan tertulis dari tim sebelum membayar.",
+          "en": "Refund eligibility depends on cancellation deadlines, fees and property terms agreed at confirmation. Non-refundable rates or late cancellations may restrict refunds. Ask the team for written clarification before paying if terms are unclear."
+        }
+      },
+      {
+        "title": {
+          "id": "Cara mengajukan",
+          "en": "How to request"
+        },
+        "body": {
+          "id": "Hubungi support@heyroom.id atau +62 877-4756-0066. Sertakan nomor pesanan, nama pemesan, tanggal menginap, alasan pembatalan dan bukti pembayaran atau referensi iPaymu. Jangan mengirim kata sandi, PIN, OTP atau nomor kartu lengkap.",
+          "en": "Contact support@heyroom.id or +62 877-4756-0066 with the booking reference, guest name, stay dates, cancellation reason and payment proof or iPaymu reference. Never send passwords, PINs, OTPs or full card numbers."
+        }
+      },
+      {
+        "title": {
+          "id": "Pemeriksaan dan persetujuan",
+          "en": "Review and approval"
+        },
+        "body": {
+          "id": "Tim memeriksa status pembayaran dan ketentuan hotel, kemudian menginformasikan hasil, potongan yang berlaku serta nominal yang disetujui. Pengajuan belum berarti disetujui. Jika hotel tidak dapat menyediakan pesanan yang sudah dibayar, hubungi tim untuk pilihan penyelesaian dan pengembalian sesuai kondisi pesanan.",
+          "en": "The team verifies payment and hotel terms, then explains the decision, applicable deductions and approved amount. A request is not approval. If the hotel cannot fulfil a paid booking, contact the team to discuss resolution and applicable refund options."
+        }
+      },
+      {
+        "title": {
+          "id": "Metode dan waktu pengembalian",
+          "en": "Refund method and timing"
+        },
+        "body": {
+          "id": "Setelah disetujui, tim menginformasikan metode serta perkiraan waktu pemrosesan. Waktu dana diterima bergantung pemeriksaan, bank dan penyedia pembayaran. Pengembalian diupayakan ke sumber pembayaran semula jika didukung; alternatif harus diverifikasi dan disepakati. Biaya yang tidak dikembalikan harus dijelaskan sebelum pemrosesan.",
+          "en": "After approval, the team confirms the refund method and estimated processing time. Receipt depends on verification, the bank and payment provider. Refunds are made to the original payment source where supported; alternatives require verification and agreement. Any non-refundable fees must be explained before processing."
+        }
+      },
+      {
+        "title": {
+          "id": "Pembayaran ganda, gagal atau belum terkonfirmasi",
+          "en": "Duplicate, failed or unconfirmed payments"
+        },
+        "body": {
+          "id": "Jika saldo terpotong tetapi status belum diperbarui, jangan langsung membayar ulang. Kirim referensi transaksi agar tim dapat menelusuri pembayaran. Pembayaran ganda akan diperiksa sebelum pengembalian disetujui. Menutup halaman iPaymu atau membatalkan pesanan di website tidak otomatis memproses refund.",
+          "en": "If funds were deducted but the status has not updated, do not immediately pay again. Send the transaction reference for investigation. Duplicate payments are checked before a refund is approved. Closing iPaymu or cancelling a booking on the website does not automatically process a refund."
+        }
+      }
+    ]
+  },
+  "faq": {
+    "active": true,
+    "title": {
+      "id": "Pertanyaan yang Sering Diajukan",
+      "en": "Frequently Asked Questions"
+    },
+    "intro": {
+      "id": "Informasi pencarian hotel, pemesanan, pembayaran iPaymu dan bantuan pelanggan.",
+      "en": "Help with finding hotels, booking requests, iPaymu payments and customer support."
+    },
+    "lastUpdated": "2026-11-10",
+    "sections": [
+      {
+        "title": {
+          "id": "Bagaimana cara memesan?",
+          "en": "How do I book?"
+        },
+        "body": {
+          "id": "Cari hotel, pilih tanggal, tipe serta jumlah kamar, jumlah tamu dan sarapan bila diperlukan. Isi data kontak, masuk ke akun, lalu simpan permintaan. Pantau status di akun member dan tunggu konfirmasi hotel.",
+          "en": "Find a hotel, choose dates, room types, room and guest counts, and optional breakfast. Enter contact details, sign in and save your request. Track it in your member account and wait for hotel confirmation."
+        }
+      },
+      {
+        "title": {
+          "id": "Apakah nomor pemesanan menjamin kamar?",
+          "en": "Does a booking reference guarantee a room?"
+        },
+        "body": {
+          "id": "Belum. Status menunggu konfirmasi berarti hotel masih perlu memeriksa ketersediaan. Pastikan pesanan sudah dikonfirmasi sebelum membayar dan sebelum berangkat.",
+          "en": "No. Pending confirmation means the hotel still needs to check availability. Make sure the booking is confirmed before paying and travelling."
+        }
+      },
+      {
+        "title": {
+          "id": "Bagaimana membayar melalui iPaymu?",
+          "en": "How do I pay using iPaymu?"
+        },
+        "body": {
+          "id": "Buka Pemesanan pada akun member. Untuk pesanan yang sudah dikonfirmasi, pilih Pembayaran lalu Bayar dengan iPaymu jika layanan telah diaktifkan. Anda diarahkan ke halaman iPaymu untuk memilih metode yang tersedia. Total di halaman pembayaran mengikuti catatan server.",
+          "en": "Open Bookings in your member account. For a confirmed booking, choose Payment and then Pay with iPaymu when enabled. You will be redirected to iPaymu to select an available method. The amount follows the server's booking record."
+        }
+      },
+      {
+        "title": {
+          "id": "Status belum berubah setelah pembayaran?",
+          "en": "Payment status has not changed?"
+        },
+        "body": {
+          "id": "Buka kembali halaman pembayaran dan pilih Periksa status. Konfirmasi hanya berasal dari verifikasi server, bukan alamat URL atau tangkapan layar. Jika dana sudah terpotong, hubungi support dengan nomor pesanan dan referensi transaksi; jangan langsung membayar ulang.",
+          "en": "Reopen the payment page and choose Check status. Confirmation comes from server verification, not URL parameters or screenshots. If funds were deducted, contact support with booking and transaction references before paying again."
+        }
+      },
+      {
+        "title": {
+          "id": "Apa yang termasuk dalam harga?",
+          "en": "What is included in the price?"
+        },
+        "body": {
+          "id": "Periksa ringkasan kamar, malam menginap, sarapan, diskon, pajak dan biaya layanan sebelum menyimpan serta membayar. Ketentuan tiap properti dapat berbeda. Konfirmasikan kebutuhan tambahan langsung kepada tim.",
+          "en": "Check the room, nights, breakfast, discounts, taxes and service fees in the summary before saving and paying. Property terms can differ. Confirm extra requirements with the team."
+        }
+      },
+      {
+        "title": {
+          "id": "Bagaimana memakai kode promo?",
+          "en": "How do I use a promo code?"
+        },
+        "body": {
+          "id": "Masukkan kode promo di halaman pemesanan dan pilih Pakai. Promo hanya berlaku jika hotel, periode, minimum malam atau transaksi serta batas penggunaannya terpenuhi. Server memvalidasi ulang saat pesanan disimpan.",
+          "en": "Enter the promo code on the booking page and choose Apply. Hotel, date, minimum night/spend and usage requirements must be met. The server validates the promotion again when saving."
+        }
+      },
+      {
+        "title": {
+          "id": "Bisakah mengubah tanggal atau membatalkan?",
+          "en": "Can I change dates or cancel?"
+        },
+        "body": {
+          "id": "Hubungi tim dengan nomor pesanan. Perubahan memerlukan pemeriksaan ketersediaan dan harga ulang. Pembatalan dan pengembalian dana mengikuti Refund Policy serta kebijakan properti.",
+          "en": "Contact the team with your booking reference. Changes require availability and price checks. Cancellations and refunds follow the Refund Policy and property rules."
+        }
+      },
+      {
+        "title": {
+          "id": "Bagaimana mengajukan refund?",
+          "en": "How do I request a refund?"
+        },
+        "body": {
+          "id": "Baca Refund Policy lalu kirim nomor pesanan, alasan dan referensi pembayaran ke support@heyroom.id. Tim akan memeriksa kelayakan dan menginformasikan hasil serta estimasi pemrosesan. Refund tidak otomatis ketika status dibatalkan.",
+          "en": "Read the Refund Policy and send the booking reference, reason and payment reference to support@heyroom.id. The team will review eligibility and explain the decision and estimated processing time. Cancellation does not automatically issue a refund."
+        }
+      },
+      {
+        "title": {
+          "id": "Bagaimana menghubungi HeyRoom?",
+          "en": "How can I contact HeyRoom?"
+        },
+        "body": {
+          "id": "Email support@heyroom.id atau hubungi +62 877-4756-0066. Alamat: Jalan Sancang, Desa/Kelurahan Babakan, Kec. Bogor Tengah, Kota Bogor, Jawa Barat 16128. Detail tersedia pada Contact Us.",
+          "en": "Email support@heyroom.id or call +62 877-4756-0066. Address: Jalan Sancang, Desa/Kelurahan Babakan, Kec. Bogor Tengah, Kota Bogor, West Java 16128. See Contact Us for details."
+        }
+      }
+    ]
+  }
+}

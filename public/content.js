@@ -99,7 +99,7 @@ function apply(){
  const information=document.querySelector('[data-information-page]');
  if(information){
   information.querySelectorAll('[data-page-lang]').forEach(node=>node.hidden=node.dataset.pageLang!==lang());
-  const module=get(information.dataset.informationPage==='terms'?'terms-content':'contact-content');
+  const module=get(information.dataset.informationPage+'-content');
   if(module?.title)document.title=localized(module.title)+' · HeyRoom';
   if(module?.intro)meta('description',localized(module.intro));
   text(document.querySelector('[data-copy="home"]'),lang()==='id'?'Beranda':'Home');
@@ -107,7 +107,7 @@ function apply(){
  const footerNode=document.querySelector('footer');
  if(footerNode){
   let links=footerNode.querySelector('[data-information-links]');
-  const entries=[...(get('terms-content')?.active===true?[['terms',lang()==='id'?'Syarat dan Ketentuan':'Terms & Conditions']]:[]),...(get('contact-content')?.active===true?[['contact',lang()==='id'?'Hubungi Kami':'Contact Us']]:[])];
+  const entries=[['faq','FAQ'],['refund-policy',lang()==='id'?'Kebijakan Pengembalian Dana':'Refund Policy'],['terms',lang()==='id'?'Syarat dan Ketentuan':'Terms & Conditions'],...(get('contact-content')?.active===true?[['contact',lang()==='id'?'Hubungi Kami':'Contact Us']]:[])];
   const key=JSON.stringify(entries);
   if(entries.length&&!links){links=document.createElement('nav');links.dataset.informationLinks='true';links.className='information-links';links.setAttribute('aria-label','HeyRoom');footerNode.append(links);}
   if(links&&links.dataset.signature!==key){links.replaceChildren(...entries.map(([path,label])=>{const a=document.createElement('a');a.href='/'+path;a.textContent=label;return a;}));links.dataset.signature=key;}
@@ -126,4 +126,5 @@ document.addEventListener('DOMContentLoaded',()=>{
  let scheduled=false;new MutationObserver(()=>{if(!scheduled){scheduled=true;requestAnimationFrame(()=>{scheduled=false;apply()});}}).observe(document.body,{childList:true,subtree:true});
 });
 })();
+
 

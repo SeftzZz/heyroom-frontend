@@ -1,0 +1,45 @@
+<?php
+namespace App\Libraries;
+
+/** Signed iPaymu transport. Only fixed provider hosts may receive credentials. */
+class Ipaymu
+{
+    public function __construct(private string $va, private string $key, private string $mode='sandbox', private $transport=null) {}
+    public static function configured(): self {return new self((string)env('ipaymu.va',''),(string)env('ipaymu.apiKey',''),(string)env('ipaymu.mode','sandbox'));}
+    public function enabled(): bool {return filter_var(env('ipaymu.enabled',false),FILTER_VALIDATE_BOOLEAN)&&preg_match('/^[0-9]{6,30}$/',$this->va)&&strlen($this->key)>=16&&in_array($this->mode,['sandbox','production'],true);}
+    public function mode(): string {return $this->mode;}
+    public function signature(string $body): string {return hash_hmac('sha256','POST:'.$this->va.':'.hash('sha256',$body).':'.$this->key,$this->key);}
+    public function request(string $path,array $data): array
+    {
+        if(!in_array($path,['payment','transaction'],true)||!in_array($this->mode,['sandbox','production'],true))throw new \RuntimeException('invalid-provider');
+        $body=json_encode($data,JSON_THROW_ON_ERROR);$headers=['Content-Type'=>'application/json','Accept'=>'application/json','va'=>$this->va,'signature'=>$this->signature($body),'timestamp'=>gmdate('YmdHis')];
+        $url='https://'.($this->mode==='production'?'my':'sandbox').'.ipaymu.com/api/v2/'.$path;
+        if($this->transport)return ($this->transport)($url,$body,$headers);
+        $r=service('curlrequest')->post($url,['body'=>$body,'headers'=>$headers,'http_errors'=>false,'allow_redirects'=>false,'timeout'=>20,'connect_timeout'=>5]);
+        $value=json_decode($r->getBody(),true,64,JSON_THROW_ON_ERROR);
+        if($r->getStatusCode()!==200||($value['Status']??0)!==200||!is_array($value['Data']??null))throw new \RuntimeException('provider-unavailable');
+        return $value['Data'];
+    }
+    public function checkoutUrl(string $url): bool
+    {
+        $p=parse_url($url);return ($p['scheme']??'')==='https'&&($p['host']??'')===($this->mode==='production'?'my':'sandbox').'.ipaymu.com'&&!isset($p['user'])&&!isset($p['pass'])&&!isset($p['port'])&&str_starts_with($p['path']??'','/payment/');
+    }
+    public function validCallback(array $data,string $signature,bool $form=false): bool
+    {
+        if(!preg_match('/^[a-f0-9]{64}$/i',$signature))return false;
+        unset($data['signature']);
+        if($form){foreach(['trx_id','status_code','transaction_status_code','paid_off'] as $k)if(isset($data[$k]))$data[$k]=(int)$data[$k];if(isset($data['is_escrow']))$data['is_escrow']=in_array($data['is_escrow'],['true','1',1,true],true);if(($data['additional_info']??null)==='[]'||!array_key_exists('additional_info',$data))$data['additional_info']=[];}
+        ksort($data,SORT_STRING);return hash_equals(hash_hmac('sha256',json_encode($data,JSON_THROW_ON_ERROR),$this->va),strtolower($signature));
+    }
+    public function verify(array $record,string $transactionId): array
+    {
+        if(!preg_match('/^[0-9]{1,30}$/',$transactionId))throw new \RuntimeException('invalid-transaction');
+        $d=$this->request('transaction',['transactionId'=>$transactionId]);
+        if((string)($d['TransactionId']??'')!==$transactionId||(string)($d['SessionId']??'')!==$record['sessionId']||(string)($d['ReferenceId']??'')!==$record['reference']||!is_numeric($d['Amount']??null)||(float)$d['Amount']!==(float)$record['amount'])throw new \RuntimeException('payment-mismatch');
+        $status=(int)($d['Status']??999);
+        $next=in_array($status,[1,6],true)?'paid':match($status){3=>'refunded',2=>'cancelled',4,5=>'failed',-2=>'expired',default=>'pending'};
+        // Delayed pending/failure notifications must never undo a verified payment.
+        if(($record['status']??'')==='refunded'||(($record['status']??'')==='paid'&&$next!=='refunded'))$next=$record['status'];
+        $record['status']=$next;$record['transactionId']=$transactionId;$record['verifiedAt']=gmdate('c');return $record;
+    }
+}

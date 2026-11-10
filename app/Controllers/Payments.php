@@ -1,0 +1,78 @@
+<?php
+namespace App\Controllers;
+use App\Libraries\{Ipaymu,PaymentStore,MemberSnapshot,PublishedContent};
+class Payments extends BaseController
+{
+    protected $helpers=['url'];
+    private function context(string $id): array
+    {
+        $cookie=config('Cookie');$cookie->domain='';$cookie->httponly=true;$cookie->samesite='Lax';if(ENVIRONMENT==='production')$cookie->secure=true;
+        $snapshot=(new MemberSnapshot())->read();
+        foreach($snapshot['bookings']??[] as $b)if($b['id']===$id&&$b['userId']===$snapshot['user']['id'])return [$snapshot,$b];
+        throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+    }
+    private function authorizedPost(): bool
+    {
+        $csrf=(string)session()->get('payment_csrf');$given=(string)$this->request->getPost('payment_csrf');
+        $origin=$this->request->getHeaderLine('Origin');$p=parse_url(config('App')->baseURL);$expected=($p['scheme']??'https').'://'.($p['host']??'').(isset($p['port'])?':'.$p['port']:'');
+        return $csrf!==''&&hash_equals($csrf,$given)&&($origin===''||$origin===$expected);
+    }
+    public function show(string $id)
+    {
+        $this->response->setHeader('Cache-Control','no-store')->setHeader('Referrer-Policy','same-origin');
+        if(!session()->get('member_token'))return redirect()->to(base_url('login?returnTo=member'));
+        try{[$snapshot,$booking]=$this->context($id);}catch(\CodeIgniter\Exceptions\PageNotFoundException $e){throw $e;}catch(\Throwable $e){return $this->response->setStatusCode(503)->setBody('Data pemesanan belum tersedia. Silakan masuk ulang atau hubungi support@heyroom.id.');}
+        $record=(new PaymentStore())->transact($id,fn(&$r)=>$r);
+        if($record&&$record['userId']!==$snapshot['user']['id'])throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        $csrf=session()->get('payment_csrf');if(!$csrf){$csrf=bin2hex(random_bytes(32));session()->set('payment_csrf',$csrf);}
+        return view('pages/payment',['cms'=>(new PublishedContent())->snapshot()['modules'],'booking'=>$booking,'record'=>$record,'enabled'=>Ipaymu::configured()->enabled(),'mode'=>Ipaymu::configured()->mode(),'eligible'=>PaymentStore::eligible($booking,$snapshot['payments']??[]),'paymentCsrf'=>$csrf,'message'=>session()->getFlashdata('payment_message')]);
+    }
+    public function start(string $id)
+    {
+        if(!$this->authorizedPost())return $this->response->setStatusCode(403)->setBody('Forbidden');
+        try{
+            [$snapshot,$booking]=$this->context($id);$api=Ipaymu::configured();
+            if(!$api->enabled()||!PaymentStore::eligible($booking,$snapshot['payments']??[])||$this->request->getPost('consent')!=='yes')throw new \RuntimeException('unavailable');
+            $store=new PaymentStore();$notifyToken=bin2hex(random_bytes(32));
+            $created=$store->transact($id,function(&$r)use($booking,$snapshot,$notifyToken,$api){
+                if($r!==null){if($r['userId']!==$snapshot['user']['id']||$r['amount']!==(int)$booking['total']||$r['mode']!==$api->mode())throw new \RuntimeException('payment-changed');return false;}
+                $r=['bookingId'=>$booking['id'],'userId'=>$snapshot['user']['id'],'amount'=>(int)$booking['total'],'mode'=>$api->mode(),'reference'=>'HR-'.bin2hex(random_bytes(16)),'status'=>'creating','notifyHash'=>hash('sha256',$notifyToken),'createdAt'=>gmdate('c'),'consentedAt'=>gmdate('c'),'termsVersion'=>'2026-11-10'];return true;
+            });
+            if($created){
+                $r=$store->transact($id,fn(&$r)=>$r);
+                $result=$api->request('payment',['product'=>['HeyRoom · '.$booking['hotelName']],'qty'=>[1],'price'=>[$r['amount']],'description'=>[$id.' · '.$booking['checkin'].' / '.$booking['checkout']],'returnUrl'=>base_url('payment/'.$id),'cancelUrl'=>base_url('payment/'.$id),'notifyUrl'=>base_url('ipaymu/notify/'.$id.'/'.$notifyToken),'referenceId'=>$r['reference'],'buyerName'=>$booking['contact']['name']??$snapshot['user']['name'],'buyerEmail'=>$booking['contact']['email']??$snapshot['user']['email'],'buyerPhone'=>$booking['contact']['phone']??$snapshot['user']['phone'],'expired'=>1,'feeDirection'=>'MERCHANT']);
+                if(empty($result['SessionID'])||!$api->checkoutUrl($result['Url']??''))throw new \RuntimeException('invalid-checkout');
+                $store->transact($id,function(&$r)use($result){$r['sessionId']=(string)$result['SessionID'];$r['url']=$result['Url'];$r['status']='pending';});
+            }
+            $r=$store->transact($id,fn(&$r)=>$r);
+            if($r['status']==='pending'&&isset($r['url'])&&$api->checkoutUrl($r['url']))return redirect()->to($r['url'],303);
+        }catch(\Throwable $e){session()->setFlashdata('payment_message','Pembayaran belum dapat dilanjutkan. Jika dana sudah terpotong, jangan membayar ulang; hubungi support@heyroom.id. / Payment could not continue. If funds were deducted, contact support before retrying.');}
+        return redirect()->to(base_url('payment/'.$id),303);
+    }
+    public function refresh(string $id)
+    {
+        if(!$this->authorizedPost())return $this->response->setStatusCode(403)->setBody('Forbidden');
+        try{[$s,$b]=$this->context($id);$api=Ipaymu::configured();$store=new PaymentStore();$r=$store->transact($id,fn(&$r)=>$r);
+            if($r&&$r['userId']===$s['user']['id']&&$r['mode']===$api->mode()&&!empty($r['transactionId'])){$updated=$api->verify($r,$r['transactionId']);$store->transact($id,function(&$r)use($updated){if($r['status']!=='refunded'&&($r['status']!=='paid'||$updated['status']==='refunded'))$r=$updated;});}
+            else session()->setFlashdata('payment_message','Menunggu notifikasi terverifikasi iPaymu. Jangan membayar ulang jika dana sudah terpotong. / Waiting for a verified iPaymu notification. Do not pay twice.');
+        }catch(\Throwable $e){session()->setFlashdata('payment_message','Status belum dapat diverifikasi. Coba lagi atau hubungi support. / Unable to verify status. Retry or contact support.');}
+        return redirect()->to(base_url('payment/'.$id),303);
+    }
+    public function notify(string $id,string $token)
+    {
+        $this->response->setHeader('Cache-Control','no-store');
+        try{
+            if(strlen($this->request->getBody())>64000)return $this->response->setStatusCode(413)->setJSON(['error'=>'too-large']);
+            $form=!str_contains(strtolower($this->request->getHeaderLine('Content-Type')),'application/json');
+            if($form)parse_str($this->request->getBody(),$data);else $data=json_decode($this->request->getBody(),true,32,JSON_THROW_ON_ERROR);
+            if(!is_array($data))throw new \InvalidArgumentException();
+            $store=new PaymentStore();$r=$store->transact($id,fn(&$r)=>$r);$api=Ipaymu::configured();
+            if(!$r||!hash_equals($r['notifyHash'],hash('sha256',$token))||$r['mode']!==$api->mode()||!$api->validCallback($data,$this->request->getHeaderLine('X-Signature')?:($data['signature']??''),$form))return $this->response->setStatusCode(401)->setJSON(['error'=>'invalid-notification']);
+            if(empty($r['sessionId']))return $this->response->setStatusCode(503)->setJSON(['error'=>'retry-later']);
+            $updated=$api->verify($r,(string)($data['trx_id']??''));
+            $store->transact($id,function(&$r)use($updated){if($r['status']!=='refunded'&&($r['status']!=='paid'||$updated['status']==='refunded'))$r=$updated;});
+            return $this->response->setJSON(['status'=>'OK']);
+        }catch(\InvalidArgumentException|\JsonException $e){return $this->response->setStatusCode(400)->setJSON(['error'=>'invalid-notification']);}
+        catch(\Throwable $e){return $this->response->setStatusCode(503)->setJSON(['error'=>'verification-unavailable']);}
+    }
+}

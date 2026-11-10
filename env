@@ -11,3 +11,10 @@ publishedcontent.cacheSeconds = 15
 
 # Private server-to-server member sync; never expose this key in JavaScript.
 # membersync.sharedKey = ''
+
+
+# iPaymu credentials belong only in the server .env, never JavaScript or Git.
+ipaymu.enabled = false
+ipaymu.mode = sandbox
+ipaymu.va = ''
+ipaymu.apiKey = ''

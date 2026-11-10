@@ -2,7 +2,7 @@
 <?= $this->section('head') ?>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= esc($content['title']['id']) ?> · HeyRoom</title>
-<link rel="canonical" href="<?= esc(base_url($informationType), 'attr') ?>">
+<link rel="canonical" href="<?= esc(base_url($informationType==='refund'?'refund-policy':$informationType), 'attr') ?>">
 <meta name="description" content="<?= esc($content['intro']['id'], 'attr') ?>">
 <link rel="stylesheet" href="<?= esc(base_url('style.css'), 'attr') ?>">
 <link rel="stylesheet" href="<?= esc(base_url('member.css'), 'attr') ?>">
@@ -16,11 +16,11 @@
 <p class="information-eyebrow">HEY!ROOM</p>
 <h1><?= esc($content['title'][$language]) ?></h1>
 <p class="information-intro"><?= esc($content['intro'][$language]) ?></p>
-<?php if($informationType==='terms'): ?>
+<?php if($informationType!=='contact'): ?>
 <p class="information-updated"><?= $language==='id'?'Terakhir diperbarui':'Last updated' ?>: <?= esc($content['lastUpdated']) ?></p>
 <div class="information-terms">
 <?php foreach($content['sections'] as $section): ?>
-<article><h2><?= esc($section['title'][$language]) ?></h2><p><?= esc($section['body'][$language]) ?></p></article>
+<?php if($informationType==='faq'): ?><details class="information-faq"><summary><?= esc($section['title'][$language]) ?></summary><p><?= esc($section['body'][$language]) ?></p></details><?php else: ?><article><h2><?= esc($section['title'][$language]) ?></h2><p><?= esc($section['body'][$language]) ?></p></article><?php endif; ?>
 <?php endforeach; ?>
 </div>
 <a class="information-support" href="<?= esc(base_url('contact'), 'attr') ?>"><?= $language==='id'?'Hubungi tim HeyRoom ↗':'Contact the HeyRoom team ↗' ?></a>
@@ -39,3 +39,4 @@
 </main>
 <footer class="member-footer">© <?= date('Y') ?> hey!Room</footer>
 <?= $this->endSection() ?>
+
