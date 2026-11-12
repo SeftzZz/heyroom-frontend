@@ -15,13 +15,13 @@ function redirect(){return new TestResponse();}
 class TestRequest {public $post=['payment_csrf'=>'test-csrf','consent'=>'yes'],$headers=['Origin'=>'https://heyroom.test'],$body='';function getPost($k){return $this->post[$k]??null;}function getHeaderLine($k){return $this->headers[$k]??'';}function getBody(){return $this->body;}}
 $booking=['id'=>'HR-TEST','userId'=>'member-a','hotelName'=>'Hotel Test','total'=>150000,'status'=>'confirmed','checkin'=>'2026-12-01','checkout'=>'2026-12-02','contact'=>['name'=>'Test','email'=>'test@example.test','phone'=>'081234567890']];
 $snapshot=['user'=>['id'=>'member-a','name'=>'Test','email'=>'test@example.test','phone'=>'081234567890'],'bookings'=>[$booking],'payments'=>[]];
-$paymentCalls=0;$transactionCalls=0;$notifyUrl='';$providerFailure=false;
+$paymentCalls=0;$transactionCalls=0;$notifyUrl='';$providerFailure=false;$providerAuthFailure=false;
 class TestTransport {function post($url,$options){
- global $snapshot,$paymentCalls,$transactionCalls,$notifyUrl,$providerFailure;
+ global $snapshot,$paymentCalls,$transactionCalls,$notifyUrl,$providerFailure,$providerAuthFailure;
  $r=new TestResponse();
  if(str_starts_with($url,'https://dashboard.test/')){$r->json=$snapshot;return $r;}
  $data=json_decode($options['body'],true);
- if(str_ends_with($url,'/payment')){$paymentCalls++;$notifyUrl=$data['notifyUrl'];if($providerFailure)throw new \RuntimeException('timeout');$r->json=['Status'=>200,'Data'=>['SessionID'=>'provider-session','Url'=>'https://sandbox.ipaymu.com/payment/provider-session']];}
+ if(str_ends_with($url,'/payment')){$paymentCalls++;$notifyUrl=$data['notifyUrl'];if($providerAuthFailure)throw new \RuntimeException('ipaymu-api-401');if($providerFailure)throw new \RuntimeException('timeout');$r->json=['Status'=>200,'Data'=>['SessionID'=>'provider-session','Url'=>'https://sandbox.ipaymu.com/payment/provider-session']];}
  else{$transactionCalls++;$record=(new \App\Libraries\PaymentStore())->transact('HR-TEST',fn(&$r)=>$r);$r->json=['Status'=>200,'Data'=>['TransactionId'=>1234,'SessionId'=>'provider-session','ReferenceId'=>$record['reference'],'Amount'=>150000,'Status'=>1]];}
  return $r;
 }}
@@ -48,7 +48,12 @@ try{
  $snapshot['bookings'][0]['id']='HR-PENDING';$snapshot['bookings'][0]['status']='pending';$providerFailure=false;
  $before=$paymentCalls;$result=controller()->start('HR-PENDING');check($paymentCalls===$before+1&&$result->status===303,'Sandbox pending opens checkout');
  $snapshot['bookings'][0]['id']='HR-PRODUCTION';$settings['ipaymu.mode']='production';$before=$paymentCalls;controller()->start('HR-PRODUCTION');check($paymentCalls===$before,'Production pending remains blocked');
+ $settings['ipaymu.mode']='sandbox';$snapshot['bookings'][0]['id']='HR-AUTH-REJECTED';$providerAuthFailure=true;controller()->start('HR-AUTH-REJECTED');
+ $rejected=(new \App\Libraries\PaymentStore())->transact('HR-AUTH-REJECTED',fn(&$r)=>$r);check(\App\Libraries\PaymentStore::retryableRejection($rejected),'Explicit provider 401 is marked rejected');
+ $providerAuthFailure=false;$response=controller()->start('HR-AUTH-REJECTED');$retry=(new \App\Libraries\PaymentStore())->transact('HR-AUTH-REJECTED',fn(&$r)=>$r);
+ check($response->status===303&&$retry['reference']!==$rejected['reference']&&$retry['previousAttempts'][0]['reference']===$rejected['reference'],'Explicit rejection retry preserves prior attempt');
  echo "Passed payment controller: CSRF, origin, ownership, confirmation, duplicate checkout, forged callback, callback token, server verification, durable paid status, replay and ambiguous timeout.\n";
 }finally{foreach(glob(WRITEPATH.'ipaymu/*')?:[] as $f)unlink($f);@rmdir(WRITEPATH.'ipaymu');@rmdir(WRITEPATH);}
 }
+
 

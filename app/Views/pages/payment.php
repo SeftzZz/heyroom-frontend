@@ -23,7 +23,8 @@
 <?php if(!$enabled): ?><p><?= $en?'Online payment is not yet available. Contact support for assistance.':'Pembayaran online belum tersedia. Hubungi support untuk bantuan.' ?></p><p><?= $en?'Configuration code':'Kode konfigurasi' ?>: <?= esc($configurationIssue??'ipaymu-not-configured') ?>. <?= $en?'Check enabled, mode, VA and API Key on the server; sandbox requires its own credentials.':'Periksa enabled, mode, VA dan API Key di server; sandbox memakai kredensial sandbox.' ?></p>
 <?php elseif(!$eligible): ?><p><?= $en?'Payment requires a confirmed booking with no existing payment. Contact the hotel team for confirmation or reconciliation.':'Pembayaran memerlukan pesanan terkonfirmasi tanpa pembayaran sebelumnya. Hubungi tim hotel untuk konfirmasi atau pemeriksaan pembayaran.' ?></p>
 <?php endif; ?>
-<?php if(!$record||$record['status']==='pending'): ?>
+<?php if(!$record||$record['status']==='pending'||\App\Libraries\PaymentStore::retryableRejection($record)): ?>
+<?php if(\App\Libraries\PaymentStore::retryableRejection($record)): ?><p><?= $en?'iPaymu rejected authentication. After correcting the configuration, you may retry; the rejected attempt is retained.':'iPaymu menolak autentikasi. Setelah konfigurasi diperbaiki, Anda dapat mencoba lagi; percobaan yang ditolak tetap disimpan.' ?></p><?php endif; ?>
 <?php if(!empty($checkoutUrl)): ?>
 <p><a class="nav-cta" href="<?= esc($checkoutUrl,'attr') ?>"><?= $en?'Continue to iPaymu Payment':'Lanjut ke Pembayaran iPaymu' ?> ↗</a></p>
 <?php else: ?>
@@ -39,4 +40,5 @@
 </section><?php endforeach; ?>
 </main><footer class="member-footer">© <?= date('Y') ?> HeyRoom</footer>
 <?= $this->endSection() ?>
+
 

@@ -44,3 +44,11 @@ Sandbox now permits `pending` as well as `confirmed` bookings to open test check
 Use `php spark ipaymu:diagnose BOOKING-ID` on the frontend server. It prints configuration issue codes and local checkout state without displaying credentials or calling iPaymu. The payment page also shows the web configuration issue and booking status, since CLI and PHP-FPM environments can differ. `ipaymu.mode = sandbox` alone does not enable checkout: enabled, a valid sandbox VA and sandbox API Key are also required. Active channels in the merchant dashboard do not replace API checkout creation.
 
 If a stored record is `creating`, an earlier attempt may be ambiguous. Inspect the safe error code on the payment page or `writable/logs/`. Reconcile with the provider before retrying; do not delete the JSON payment record or create another charge blindly. Provider failures are logged using only a booking ID and safe code; credentials and request/response bodies are not logged.
+
+## Checkout signature and legacy 401 recovery (2026-11-12)
+
+Outbound JSON now uses JSON_UNESCAPED_SLASHES, matching the official iPaymu PHP checkout example. URL-containing payloads are signed and sent with exactly those bytes. Callback normalization remains separate and keeps the documented callback escaping.
+
+An explicit provider API 401 during a newly created attempt is recorded as a failed authentication rejection and may be retried after configuration/serialization is corrected. The prior attempt is retained in previousAttempts; a new reference and callback token are generated. Unknown timeouts and attempts with provider sessions are not automatically retryable.
+
+For an older sandbox creating record with no session, transaction or checkout URL, use `php spark ipaymu:release-rejected BOOKING-ID EXPECTED-REFERENCE`. The command first checks live API authentication without creating a payment, then requires an exact reference match and a matching timestamped API-401 error log for that booking after the record was created. It records the rejection and evidence without deleting the record. Production records and ambiguous failures without matching logs are refused. Run `chown -R www:www writable` afterward if the command was run as root, then reopen checkout and submit once. Do not alter/delete the record if recovery is refused.

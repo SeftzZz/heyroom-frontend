@@ -19,5 +19,10 @@ class PaymentStore
         // Partial manual payments need reconciliation; never charge the full total again.
         return $paid===0;
     }
+    public static function retryableRejection(?array $r): bool
+    {
+        return $r!==null&&($r['status']??'')==='failed'&&($r['failureCode']??'')==='ipaymu-api-401'&&empty($r['sessionId'])&&empty($r['transactionId'])&&empty($r['url']);
+    }
 }
+
 

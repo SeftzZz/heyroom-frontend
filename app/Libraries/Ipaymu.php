@@ -20,7 +20,9 @@ class Ipaymu
     public function request(string $path,array $data): array
     {
         if(!in_array($path,['payment','transaction','balance'],true)||!in_array($this->mode,['sandbox','production'],true))throw new \RuntimeException('invalid-provider');
-        $body=json_encode($data,JSON_THROW_ON_ERROR);$headers=['Content-Type'=>'application/json','Accept'=>'application/json','va'=>$this->va,'signature'=>$this->signature($body),'timestamp'=>gmdate('YmdHis')];
+        // Match the official PHP checkout sample: URL slashes remain unescaped.
+        // The exact same bytes are signed and transmitted. Callback encoding is separate.
+        $body=json_encode($data,JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);$headers=['Content-Type'=>'application/json','Accept'=>'application/json','va'=>$this->va,'signature'=>$this->signature($body),'timestamp'=>gmdate('YmdHis')];
         $url='https://'.($this->mode==='production'?'my':'sandbox').'.ipaymu.com/api/v2/'.$path;
         if($this->transport)return ($this->transport)($url,$body,$headers);
         $r=service('curlrequest')->post($url,['body'=>$body,'headers'=>$headers,'http_errors'=>false,'allow_redirects'=>false,'timeout'=>20,'connect_timeout'=>5]);
@@ -58,4 +60,5 @@ class Ipaymu
         $record['status']=$next;$record['transactionId']=$transactionId;$record['verifiedAt']=gmdate('c');return $record;
     }
 }
+
 

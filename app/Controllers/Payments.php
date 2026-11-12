@@ -38,12 +38,17 @@ class Payments extends BaseController
             if(!PaymentStore::eligible($booking,$snapshot['payments']??[],$api->mode()==='sandbox')||$this->request->getPost('consent')!=='yes')throw new \RuntimeException('unavailable');
             $store=new PaymentStore();$notifyToken=bin2hex(random_bytes(32));
             $created=$store->transact($id,function(&$r)use($booking,$snapshot,$notifyToken,$api){
-                if($r!==null){if($r['userId']!==$snapshot['user']['id']||$r['amount']!==(int)$booking['total']||$r['mode']!==$api->mode())throw new \RuntimeException('payment-changed');return false;}
-                $r=['bookingId'=>$booking['id'],'userId'=>$snapshot['user']['id'],'amount'=>(int)$booking['total'],'mode'=>$api->mode(),'reference'=>'HR-'.bin2hex(random_bytes(16)),'status'=>'creating','notifyHash'=>hash('sha256',$notifyToken),'createdAt'=>gmdate('c'),'consentedAt'=>gmdate('c'),'termsVersion'=>'2026-11-10'];return true;
+                $history=[];
+                if($r!==null){
+                    if($r['userId']!==$snapshot['user']['id']||$r['amount']!==(int)$booking['total']||$r['mode']!==$api->mode())throw new \RuntimeException('payment-changed');
+                    if(!PaymentStore::retryableRejection($r))return false;
+                    $history=$r['previousAttempts']??[];$old=$r;unset($old['previousAttempts']);$history[]=$old;
+                }
+                $r=['bookingId'=>$booking['id'],'userId'=>$snapshot['user']['id'],'amount'=>(int)$booking['total'],'mode'=>$api->mode(),'reference'=>'HR-'.bin2hex(random_bytes(16)),'status'=>'creating','notifyHash'=>hash('sha256',$notifyToken),'createdAt'=>gmdate('c'),'consentedAt'=>gmdate('c'),'termsVersion'=>'2026-11-10','previousAttempts'=>$history];return true;
             });
             if($created){
                 $r=$store->transact($id,fn(&$r)=>$r);
-                $result=$api->request('payment',['product'=>['HeyRoom · '.$booking['hotelName']],'qty'=>[1],'price'=>[$r['amount']],'description'=>[$id.' · '.$booking['checkin'].' / '.$booking['checkout']],'returnUrl'=>base_url('payment/'.$id),'cancelUrl'=>base_url('payment/'.$id),'notifyUrl'=>base_url('ipaymu/notify/'.$id.'/'.$notifyToken),'referenceId'=>$r['reference'],'buyerName'=>$booking['contact']['name']??$snapshot['user']['name'],'buyerEmail'=>$booking['contact']['email']??$snapshot['user']['email'],'buyerPhone'=>$booking['contact']['phone']??$snapshot['user']['phone'],'expired'=>1,'feeDirection'=>'MERCHANT']);
+                $result=$api->request('payment',['product'=>['HeyRoom · '.$booking['hotelName']],'qty'=>['1'],'price'=>[(string)$r['amount']],'description'=>[$id.' · '.$booking['checkin'].' / '.$booking['checkout']],'returnUrl'=>base_url('payment/'.$id),'cancelUrl'=>base_url('payment/'.$id),'notifyUrl'=>base_url('ipaymu/notify/'.$id.'/'.$notifyToken),'referenceId'=>$r['reference'],'buyerName'=>$booking['contact']['name']??$snapshot['user']['name'],'buyerEmail'=>$booking['contact']['email']??$snapshot['user']['email'],'buyerPhone'=>$booking['contact']['phone']??$snapshot['user']['phone'],'expired'=>1,'feeDirection'=>'MERCHANT']);
                 if(empty($result['SessionID'])||!$api->checkoutUrl($result['Url']??''))throw new \RuntimeException('invalid-checkout');
                 $store->transact($id,function(&$r)use($result){$r['sessionId']=(string)$result['SessionID'];$r['url']=$result['Url'];$r['status']='pending';});
             }
@@ -52,6 +57,14 @@ class Payments extends BaseController
             throw new \RuntimeException('payment-review-required');
         }catch(\Throwable $e){
             $code=$e->getMessage();
+            if($code==='ipaymu-api-401'&&($created??false)){
+                $store->transact($id,function(&$record)use($r){
+                    if(($record['reference']??'')===($r['reference']??'')&&($record['status']??'')==='creating'&&empty($record['sessionId'])&&empty($record['transactionId'])){
+                        $record['status']='failed';$record['failureCode']='ipaymu-api-401';$record['rejectedAt']=gmdate('c');
+                    }
+                });
+            }
+
             if(!preg_match('/^(ipaymu-(disabled|invalid-mode|invalid-va|missing-key|api-[0-9]{1,3})|unavailable|invalid-checkout|payment-review-required|payment-changed)$/',$code))$code='payment-service-unavailable';
             log_message('error','iPaymu checkout {booking}: {code}',['booking'=>$id,'code'=>$code]);
             session()->setFlashdata('payment_message','Pembayaran belum dapat dilanjutkan ('.$code.'). Jika dana sudah terpotong, jangan membayar ulang; hubungi support@heyroom.id. / Payment could not continue. If funds were deducted, contact support before retrying.');
@@ -85,4 +98,5 @@ class Payments extends BaseController
         catch(\Throwable $e){return $this->response->setStatusCode(503)->setJSON(['error'=>'verification-unavailable']);}
     }
 }
+
 
