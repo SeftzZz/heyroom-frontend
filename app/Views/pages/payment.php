@@ -3,7 +3,29 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
 <title>Pembayaran · HeyRoom</title>
 <link rel="stylesheet" href="<?= esc(base_url('style.css'),'attr') ?>"><link rel="stylesheet" href="<?= esc(base_url('member.css'),'attr') ?>">
-<style>.payment-card{max-width:760px}.payment-total{font-size:32px;margin:24px 0}.payment-status{padding:16px;border:1px solid var(--line,#dfe5ec);border-radius:12px;line-height:1.7}.payment-action{display:block;width:100%;max-width:480px;text-align:center;margin:20px 0;border-radius:8px}.payment-details{margin:28px 0;font-size:14px;overflow-wrap:anywhere}.payment-details summary{cursor:pointer}.payment-help{font-size:14px}.payment-consent{display:block;line-height:1.8;max-width:680px}.payment-consent a{text-decoration:underline}</style>
+<style>
+.payment-card{max-width:760px;padding:36px 24px 64px;min-height:70vh}
+.payment-card>section{background:var(--surface,#fff);border:1px solid var(--line,#dfe5ec);border-radius:24px;padding:36px;box-shadow:0 12px 40px rgba(6,41,87,.05)}
+.payment-card .information-back{margin-bottom:28px;font-size:14px}
+.payment-card .information-eyebrow{font-size:11px;margin:0 0 12px}
+.payment-card h1{font-size:clamp(28px,4vw,38px);margin:0 0 28px}
+.payment-card h2{font-size:22px;margin:0 0 10px}
+.payment-card h2+p{font-size:14px;line-height:1.9;color:var(--muted,#64748b);overflow-wrap:anywhere}
+.payment-total{font-size:clamp(30px,5vw,40px);margin:24px 0 12px;letter-spacing:-.03em}
+.payment-sandbox{display:inline-block;padding:7px 12px;background:var(--soft,#f4f6f8);border-radius:8px;font-size:12px;color:var(--muted,#64748b);margin:0 0 24px}
+.payment-status{padding:16px 18px;background:var(--soft,#f4f6f8);border:1px solid var(--line,#dfe5ec);border-radius:12px;line-height:1.7;font-size:14px}
+.payment-action{display:flex;justify-content:center;align-items:center;box-sizing:border-box;width:100%;max-width:none;min-height:54px;text-align:center;margin:24px 0 0;border-radius:12px;font-size:15px;font-weight:700;text-decoration:none!important;cursor:pointer}
+.payment-action:disabled{opacity:.55;cursor:not-allowed}
+.payment-details{margin:28px 0 20px;padding-top:20px;border-top:1px solid var(--line,#dfe5ec);font-size:13px;overflow-wrap:anywhere;line-height:1.8}
+.payment-details summary{cursor:pointer;font-weight:600}
+.payment-help{font-size:13px;margin-bottom:0}.payment-help a{text-decoration:underline;text-underline-offset:3px}
+.payment-consent{display:flex!important;align-items:flex-start;gap:10px;line-height:1.8;font-size:13px}
+.payment-consent input{flex:0 0 auto;width:18px;height:18px;margin:3px 0;accent-color:var(--navy,#062957)}
+.payment-consent a{text-decoration:underline}
+.payment-card .information-payment{padding:12px 0 0}
+body.dark .payment-card>section{background:#102b4b;border-color:#284460}
+@media(max-width:600px){.payment-card{padding:24px 16px 40px}.payment-card>section{padding:24px 20px;border-radius:18px}.payment-card h1{margin-bottom:24px}.payment-card .information-back{margin-bottom:24px}}
+</style>
 <?= $this->endSection() ?>
 <?= $this->section('content') ?>
 <?= $this->include('partials/header_member') ?>
@@ -23,7 +45,7 @@ $canRefresh=$record&&$status==='pending'&&!$canResume;
 <h2><?= esc($booking['hotelName']) ?></h2>
 <p><?= esc($booking['checkin']) ?> → <?= esc($booking['checkout']) ?><br><?= $en?'Booking':'Pemesanan' ?>: <?= esc($booking['id']) ?></p>
 <p class="payment-total"><strong>Rp <?= number_format($booking['total'],0,',','.') ?></strong></p>
-<?php if(($record['mode']??$mode)==='sandbox'): ?><p><?= $en?'Sandbox mode · No real payment.':'Mode sandbox · Tidak ada pembayaran nyata.' ?></p><?php endif; ?>
+<?php if(($record['mode']??$mode)==='sandbox'): ?><p class="payment-sandbox"><?= $en?'Sandbox mode · No real payment.':'Mode sandbox · Tidak ada pembayaran nyata.' ?></p><?php endif; ?>
 <?php
 if($status==='paid')$notice=$en?'Payment verified successfully.':'Pembayaran berhasil diverifikasi.';
 elseif($status==='refunded')$notice=$en?'Your refund has been verified.':'Pengembalian dana telah diverifikasi.';
@@ -42,7 +64,7 @@ else $notice=$en?'Review your booking, accept the terms below, then continue to 
 <?php elseif($canStart): ?>
 <form class="information-payment" method="post" action="<?= esc(base_url('payment/'.$booking['id'].'/start'),'attr') ?>">
 <input type="hidden" name="payment_csrf" value="<?= esc($paymentCsrf,'attr') ?>">
-<label class="payment-consent"><input type="checkbox" name="consent" value="yes" required> <?= $en?'I accept the':'Saya menyetujui' ?> <a href="<?= esc(base_url('terms'),'attr') ?>">Terms &amp; Conditions</a>, <a href="<?= esc(base_url('refund-policy'),'attr') ?>">Refund Policy</a> <?= $en?'and property booking terms.':'serta ketentuan properti.' ?></label>
+<label class="payment-consent"><input type="checkbox" name="consent" value="yes" required><span> <?= $en?'I accept the':'Saya menyetujui' ?> <a href="<?= esc(base_url('terms'),'attr') ?>">Terms &amp; Conditions</a>, <a href="<?= esc(base_url('refund-policy'),'attr') ?>">Refund Policy</a> <?= $en?'and property booking terms.':'serta ketentuan properti.' ?></span></label>
 <button class="nav-cta payment-action" type="submit" <?= !$enabled||!$eligible?'disabled aria-disabled="true"':'' ?>><?= $en?'Pay with iPaymu':'Bayar dengan iPaymu' ?> ↗</button>
 </form>
 <?php elseif($canRefresh): ?>
