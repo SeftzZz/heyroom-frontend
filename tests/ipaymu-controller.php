@@ -20,6 +20,7 @@ class TestTransport {function post($url,$options){
  global $snapshot,$paymentCalls,$transactionCalls,$notifyUrl,$providerFailure,$providerAuthFailure;
  $r=new TestResponse();
  if(str_starts_with($url,'https://dashboard.test/')){$r->json=$snapshot;return $r;}
+ if(str_ends_with($url,'/balance')){$r->json=['Status'=>200,'Data'=>['Va'=>'123456789']];return $r;}
  $data=json_decode($options['body'],true);
  if(str_ends_with($url,'/payment')){$paymentCalls++;$notifyUrl=$data['notifyUrl'];if($providerAuthFailure)throw new \RuntimeException('ipaymu-api-401');if($providerFailure)throw new \RuntimeException('timeout');$r->json=['Status'=>200,'Data'=>['SessionID'=>'provider-session','Url'=>'https://sandbox.ipaymu.com/payment/provider-session']];}
  else{$transactionCalls++;$record=(new \App\Libraries\PaymentStore())->transact('HR-TEST',fn(&$r)=>$r);$r->json=['Status'=>200,'Data'=>['TransactionId'=>1234,'SessionId'=>'provider-session','ReferenceId'=>$record['reference'],'Amount'=>150000,'Status'=>1]];}
@@ -52,6 +53,10 @@ try{
  $rejected=(new \App\Libraries\PaymentStore())->transact('HR-AUTH-REJECTED',fn(&$r)=>$r);check(\App\Libraries\PaymentStore::retryableRejection($rejected),'Explicit provider 401 is marked rejected');
  $providerAuthFailure=false;$response=controller()->start('HR-AUTH-REJECTED');$retry=(new \App\Libraries\PaymentStore())->transact('HR-AUTH-REJECTED',fn(&$r)=>$r);
  check($response->status===303&&$retry['reference']!==$rejected['reference']&&$retry['previousAttempts'][0]['reference']===$rejected['reference'],'Explicit rejection retry preserves prior attempt');
+ $session->data['ipaymu_auth_check_at']=0;$before=$paymentCalls;$response=controller()->checkAuth('HR-AUTH-REJECTED');
+ check($response->status===303&&str_contains($session->get('payment_message'),'Web API authentication: OK')&&$paymentCalls===$before,'Web auth is read-only and uses authenticated booking context');
+ controller()->checkAuth('HR-AUTH-REJECTED');check(str_contains($session->get('payment_message'),'30'),'Web auth rate limited');
+ $c=controller();$c->request->post['payment_csrf']='wrong';check($c->checkAuth('HR-AUTH-REJECTED')->status===403,'Web auth requires CSRF');
  echo "Passed payment controller: CSRF, origin, ownership, confirmation, duplicate checkout, forged callback, callback token, server verification, durable paid status, replay and ambiguous timeout.\n";
 }finally{foreach(glob(WRITEPATH.'ipaymu/*')?:[] as $f)unlink($f);@rmdir(WRITEPATH.'ipaymu');@rmdir(WRITEPATH);}
 }

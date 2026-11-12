@@ -4,6 +4,20 @@ namespace App\Libraries;
 /** Signed iPaymu transport. Only fixed provider hosts may receive credentials. */
 class Ipaymu
 {
+    private ?array $lastFailure=null;
+    public function failureDetails(): ?array {return $this->lastFailure;}
+    public static function safeFailureReason(mixed $message): string
+    {
+        if(!is_string($message))return 'unclassified';
+        return match(strtolower(trim($message))){
+            'unauthorized signature'=>'unauthorized-signature',
+            'unauthorized credential'=>'unauthorized-credential',
+            'unauthorized'=>'unauthorized',
+            'invalid header param - va is required'=>'missing-va-header',
+            'invalid header param - signature is required'=>'missing-signature-header',
+            default=>'unclassified'
+        };
+    }
     public function __construct(private string $va, private string $key, private string $mode='sandbox', private $transport=null) {}
     public static function configured(): self {return new self((string)env('ipaymu.va',''),(string)env('ipaymu.apiKey',''),(string)env('ipaymu.mode','sandbox'));}
     public function configurationIssue(): ?string
@@ -19,6 +33,7 @@ class Ipaymu
     public function signature(string $body): string {return hash_hmac('sha256','POST:'.$this->va.':'.hash('sha256',$body).':'.$this->key,$this->key);}
     public function request(string $path,array $data): array
     {
+        $this->lastFailure=null;
         if(!in_array($path,['payment','transaction','balance'],true)||!in_array($this->mode,['sandbox','production'],true))throw new \RuntimeException('invalid-provider');
         // Match the official PHP checkout sample: URL slashes remain unescaped.
         // The exact same bytes are signed and transmitted. Callback encoding is separate.
@@ -27,7 +42,10 @@ class Ipaymu
         if($this->transport)return ($this->transport)($url,$body,$headers);
         $r=service('curlrequest')->post($url,['body'=>$body,'headers'=>$headers,'http_errors'=>false,'allow_redirects'=>false,'timeout'=>20,'connect_timeout'=>5]);
         $value=json_decode($r->getBody(),true,64,JSON_THROW_ON_ERROR);
-        if($r->getStatusCode()!==200||(int)($value['Status']??0)!==200||!is_array($value['Data']??null))throw new \RuntimeException('ipaymu-api-'.(int)($value['Status']??$r->getStatusCode()));
+        if($r->getStatusCode()!==200||(int)($value['Status']??0)!==200||!is_array($value['Data']??null)){
+            $this->lastFailure=['httpStatus'=>$r->getStatusCode(),'apiStatus'=>(int)($value['Status']??$r->getStatusCode()),'reason'=>self::safeFailureReason($value['Message']??null)];
+            throw new \RuntimeException('ipaymu-api-'.$this->lastFailure['apiStatus']);
+        }
         return $value['Data'];
     }
     /** Authenticates a read-only request; never returns balances to the caller. */
@@ -60,5 +78,6 @@ class Ipaymu
         $record['status']=$next;$record['transactionId']=$transactionId;$record['verifiedAt']=gmdate('c');return $record;
     }
 }
+
 
 

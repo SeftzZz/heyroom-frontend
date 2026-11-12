@@ -58,9 +58,10 @@ class Payments extends BaseController
         }catch(\Throwable $e){
             $code=$e->getMessage();
             if($code==='ipaymu-api-401'&&($created??false)){
-                $store->transact($id,function(&$record)use($r){
+                $failure=$api->failureDetails();
+                $store->transact($id,function(&$record)use($r,$failure){
                     if(($record['reference']??'')===($r['reference']??'')&&($record['status']??'')==='creating'&&empty($record['sessionId'])&&empty($record['transactionId'])){
-                        $record['status']='failed';$record['failureCode']='ipaymu-api-401';$record['rejectedAt']=gmdate('c');
+                        $record['status']='failed';$record['failureCode']='ipaymu-api-401';$record['providerFailure']=$failure;$record['rejectedAt']=gmdate('c');
                     }
                 });
             }
@@ -68,6 +69,23 @@ class Payments extends BaseController
             if(!preg_match('/^(ipaymu-(disabled|invalid-mode|invalid-va|missing-key|api-[0-9]{1,3})|unavailable|invalid-checkout|payment-review-required|payment-changed)$/',$code))$code='payment-service-unavailable';
             log_message('error','iPaymu checkout {booking}: {code}',['booking'=>$id,'code'=>$code]);
             session()->setFlashdata('payment_message','Pembayaran belum dapat dilanjutkan ('.$code.'). Jika dana sudah terpotong, jangan membayar ulang; hubungi support@heyroom.id. / Payment could not continue. If funds were deducted, contact support before retrying.');
+        }
+        return redirect()->to(base_url('payment/'.$id),303);
+    }
+    public function checkAuth(string $id)
+    {
+        if(!$this->authorizedPost())return $this->response->setStatusCode(403)->setBody('Forbidden');
+        try{
+            $this->context($id);
+            $last=(int)session()->get('ipaymu_auth_check_at');
+            if(time()-$last<30){session()->setFlashdata('payment_message','Tunggu 30 detik sebelum tes ulang. / Wait 30 seconds before testing again.');return redirect()->to(base_url('payment/'.$id),303);}
+            session()->set('ipaymu_auth_check_at',time());$api=Ipaymu::configured();$api->checkAuthentication();
+            session()->setFlashdata('payment_message','Web API authentication: OK ('.$api->mode().'). Tidak ada pembayaran dibuat atau saldo ditampilkan. / No payment created or balance displayed.');
+        }catch(\Throwable $e){
+            $code=$e->getMessage();if(!preg_match('/^ipaymu-(api-[0-9]{1,3}|disabled|invalid-mode|invalid-va|missing-key|account-mismatch)$/',$code))$code='web-auth-unavailable';
+            $failure=isset($api)?$api->failureDetails():null;
+            $details=$failure?' / HTTP '.$failure['httpStatus'].' / API '.$failure['apiStatus'].' / '.$failure['reason']:'';
+            session()->setFlashdata('payment_message','Web API authentication: '.$code.$details);
         }
         return redirect()->to(base_url('payment/'.$id),303);
     }
@@ -98,5 +116,6 @@ class Payments extends BaseController
         catch(\Throwable $e){return $this->response->setStatusCode(503)->setJSON(['error'=>'verification-unavailable']);}
     }
 }
+
 
 

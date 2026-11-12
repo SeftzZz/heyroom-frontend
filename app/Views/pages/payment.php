@@ -20,6 +20,12 @@
 <form method="post" action="<?= esc(base_url('payment/'.$booking['id'].'/refresh'),'attr') ?>"><input type="hidden" name="payment_csrf" value="<?= esc($paymentCsrf,'attr') ?>"><button class="nav-cta" type="submit"><?= $en?'Check status':'Periksa status' ?></button></form>
 <?php endif; ?>
 <p><?= $en?'Booking status':'Status pesanan' ?>: <strong><?= esc($bookingStatus??$booking['status']??'') ?></strong></p>
+<form method="post" action="<?= esc(base_url('payment/'.$booking['id'].'/check-auth'),'attr') ?>">
+<input type="hidden" name="payment_csrf" value="<?= esc($paymentCsrf,'attr') ?>">
+<p><button class="nav-cta" type="submit"><?= $en?'Test iPaymu web authentication':'Tes Koneksi iPaymu dari Web' ?></button></p>
+<p><?= $en?'Checks API authentication only. No payment is created.':'Hanya memeriksa autentikasi API. Tidak membuat pembayaran.' ?></p>
+</form>
+<?php if(!empty($record['providerFailure'])): ?><p><?= $en?'Checkout API diagnostics':'Diagnosis API checkout' ?>: HTTP <?= esc((int)$record['providerFailure']['httpStatus']) ?> / API <?= esc((int)$record['providerFailure']['apiStatus']) ?> / <?= esc($record['providerFailure']['reason']) ?></p><?php endif; ?>
 <?php if(!$enabled): ?><p><?= $en?'Online payment is not yet available. Contact support for assistance.':'Pembayaran online belum tersedia. Hubungi support untuk bantuan.' ?></p><p><?= $en?'Configuration code':'Kode konfigurasi' ?>: <?= esc($configurationIssue??'ipaymu-not-configured') ?>. <?= $en?'Check enabled, mode, VA and API Key on the server; sandbox requires its own credentials.':'Periksa enabled, mode, VA dan API Key di server; sandbox memakai kredensial sandbox.' ?></p>
 <?php elseif(!$eligible): ?><p><?= $en?'Payment requires a confirmed booking with no existing payment. Contact the hotel team for confirmation or reconciliation.':'Pembayaran memerlukan pesanan terkonfirmasi tanpa pembayaran sebelumnya. Hubungi tim hotel untuk konfirmasi atau pemeriksaan pembayaran.' ?></p>
 <?php endif; ?>
@@ -40,5 +46,6 @@
 </section><?php endforeach; ?>
 </main><footer class="member-footer">© <?= date('Y') ?> HeyRoom</footer>
 <?= $this->endSection() ?>
+
 
 

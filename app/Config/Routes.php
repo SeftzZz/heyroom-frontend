@@ -29,3 +29,6 @@ $routes->match(['get','head'], 'payment/(:segment)', 'Payments::show/$1');
 $routes->post('payment/(:segment)/start', 'Payments::start/$1');
 $routes->post('payment/(:segment)/refresh', 'Payments::refresh/$1');
 $routes->post('ipaymu/notify/(:segment)/(:segment)', 'Payments::notify/$1/$2');
+
+
+$routes->post('payment/(:segment)/check-auth', 'Payments::checkAuth/$1');
