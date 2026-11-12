@@ -12,11 +12,12 @@ class PaymentStore
             return $result;
         }finally{flock($lock,LOCK_UN);fclose($lock);}
     }
-    public static function eligible(array $booking,array $payments): bool
+    public static function eligible(array $booking,array $payments,bool $sandbox=false): bool
     {
-        if(($booking['status']??'')!=='confirmed'||!is_numeric($booking['total']??null)||$booking['total']<1||floor((float)$booking['total'])!==(float)$booking['total'])return false;
+        if(!in_array($booking['status']??'',$sandbox?['confirmed','pending']:['confirmed'],true)||!is_numeric($booking['total']??null)||$booking['total']<1||floor((float)$booking['total'])!==(float)$booking['total'])return false;
         $paid=0;foreach($payments as $p)if(($p['bookingId']??'')===$booking['id']&&in_array($p['status']??'',['verified-manual','paid'],true))$paid+=(float)$p['amount'];
         // Partial manual payments need reconciliation; never charge the full total again.
         return $paid===0;
     }
 }
+

@@ -25,16 +25,17 @@ class Payments extends BaseController
         $record=(new PaymentStore())->transact($id,fn(&$r)=>$r);
         if($record&&$record['userId']!==$snapshot['user']['id'])throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
         $csrf=session()->get('payment_csrf');if(!$csrf){$csrf=bin2hex(random_bytes(32));session()->set('payment_csrf',$csrf);}
-        $api=Ipaymu::configured();$eligible=PaymentStore::eligible($booking,$snapshot['payments']??[]);
+        $api=Ipaymu::configured();$eligible=PaymentStore::eligible($booking,$snapshot['payments']??[],$api->mode()==='sandbox');
         $checkoutUrl=$api->enabled()&&$eligible&&$record&&$record['status']==='pending'&&$record['mode']===$api->mode()&&(int)$record['amount']===(int)$booking['total']&&$api->checkoutUrl($record['url']??'')?$record['url']:null;
-        return view('pages/payment',['cms'=>(new PublishedContent())->snapshot()['modules'],'booking'=>$booking,'record'=>$record,'enabled'=>Ipaymu::configured()->enabled(),'mode'=>Ipaymu::configured()->mode(),'eligible'=>PaymentStore::eligible($booking,$snapshot['payments']??[]),'checkoutUrl'=>$checkoutUrl,'paymentCsrf'=>$csrf,'message'=>session()->getFlashdata('payment_message')]);
+        return view('pages/payment',['cms'=>(new PublishedContent())->snapshot()['modules'],'booking'=>$booking,'record'=>$record,'enabled'=>Ipaymu::configured()->enabled(),'mode'=>Ipaymu::configured()->mode(),'eligible'=>PaymentStore::eligible($booking,$snapshot['payments']??[],$api->mode()==='sandbox'),'configurationIssue'=>$api->configurationIssue(),'bookingStatus'=>$booking['status'],'checkoutUrl'=>$checkoutUrl,'paymentCsrf'=>$csrf,'message'=>session()->getFlashdata('payment_message')]);
     }
     public function start(string $id)
     {
         if(!$this->authorizedPost())return $this->response->setStatusCode(403)->setBody('Forbidden');
         try{
             [$snapshot,$booking]=$this->context($id);$api=Ipaymu::configured();
-            if(!$api->enabled()||!PaymentStore::eligible($booking,$snapshot['payments']??[])||$this->request->getPost('consent')!=='yes')throw new \RuntimeException('unavailable');
+            if(!$api->enabled())throw new \RuntimeException($api->configurationIssue());
+            if(!PaymentStore::eligible($booking,$snapshot['payments']??[],$api->mode()==='sandbox')||$this->request->getPost('consent')!=='yes')throw new \RuntimeException('unavailable');
             $store=new PaymentStore();$notifyToken=bin2hex(random_bytes(32));
             $created=$store->transact($id,function(&$r)use($booking,$snapshot,$notifyToken,$api){
                 if($r!==null){if($r['userId']!==$snapshot['user']['id']||$r['amount']!==(int)$booking['total']||$r['mode']!==$api->mode())throw new \RuntimeException('payment-changed');return false;}
@@ -48,7 +49,13 @@ class Payments extends BaseController
             }
             $r=$store->transact($id,fn(&$r)=>$r);
             if($r['status']==='pending'&&isset($r['url'])&&$api->checkoutUrl($r['url']))return redirect()->to($r['url'],303);
-        }catch(\Throwable $e){session()->setFlashdata('payment_message','Pembayaran belum dapat dilanjutkan. Jika dana sudah terpotong, jangan membayar ulang; hubungi support@heyroom.id. / Payment could not continue. If funds were deducted, contact support before retrying.');}
+            throw new \RuntimeException('payment-review-required');
+        }catch(\Throwable $e){
+            $code=$e->getMessage();
+            if(!preg_match('/^(ipaymu-(disabled|invalid-mode|invalid-va|missing-key|api-[0-9]{1,3})|unavailable|invalid-checkout|payment-review-required|payment-changed)$/',$code))$code='payment-service-unavailable';
+            log_message('error','iPaymu checkout {booking}: {code}',['booking'=>$id,'code'=>$code]);
+            session()->setFlashdata('payment_message','Pembayaran belum dapat dilanjutkan ('.$code.'). Jika dana sudah terpotong, jangan membayar ulang; hubungi support@heyroom.id. / Payment could not continue. If funds were deducted, contact support before retrying.');
+        }
         return redirect()->to(base_url('payment/'.$id),303);
     }
     public function refresh(string $id)
@@ -78,3 +85,4 @@ class Payments extends BaseController
         catch(\Throwable $e){return $this->response->setStatusCode(503)->setJSON(['error'=>'verification-unavailable']);}
     }
 }
+

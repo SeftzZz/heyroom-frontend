@@ -10,6 +10,7 @@ function base_url($path=''){return 'https://heyroom.test/'.$path;}
 class TestSession {public $data=['member_token'=>'private-test-token','payment_csrf'=>'test-csrf'];function get($k){return $this->data[$k]??null;}function set($k,$v){$this->data[$k]=$v;}function setFlashdata($k,$v){$this->set($k,$v);}function getFlashdata($k){return $this->get($k);}}
 $session=new TestSession();function session(){return $GLOBALS['session'];}
 class TestResponse {public $status=200,$json,$body,$headers=[];function setStatusCode($v){$this->status=$v;return $this;}function setHeader($k,$v){$this->headers[$k]=$v;return $this;}function setJSON($v){$this->json=$v;return $this;}function setBody($v){$this->body=$v;return $this;}function to($url,$status=302){$this->headers['Location']=$url;$this->status=$status;return $this;}function getStatusCode(){return $this->status;}function getBody(){return json_encode($this->json);}}
+function log_message($level,$message,$context=[]){}
 function redirect(){return new TestResponse();}
 class TestRequest {public $post=['payment_csrf'=>'test-csrf','consent'=>'yes'],$headers=['Origin'=>'https://heyroom.test'],$body='';function getPost($k){return $this->post[$k]??null;}function getHeaderLine($k){return $this->headers[$k]??'';}function getBody(){return $this->body;}}
 $booking=['id'=>'HR-TEST','userId'=>'member-a','hotelName'=>'Hotel Test','total'=>150000,'status'=>'confirmed','checkin'=>'2026-12-01','checkout'=>'2026-12-02','contact'=>['name'=>'Test','email'=>'test@example.test','phone'=>'081234567890']];
@@ -31,7 +32,7 @@ function check($v,$m){if(!$v)throw new \RuntimeException($m);}
 try{
  $c=controller();$c->request->post['payment_csrf']='bad';check($c->start('HR-TEST')->status===403,'CSRF rejected');check($paymentCalls===0,'No provider call before CSRF');
  $c=controller();$c->request->headers['Origin']='https://evil.test';check($c->start('HR-TEST')->status===403,'cross-origin rejected');
- $snapshot['bookings'][0]['status']='pending';controller()->start('HR-TEST');check($paymentCalls===0,'Pending cannot charge');$snapshot['bookings'][0]['status']='confirmed';
+ $settings['ipaymu.mode']='production';$snapshot['bookings'][0]['status']='pending';controller()->start('HR-TEST');check($paymentCalls===0,'Pending cannot charge');$snapshot['bookings'][0]['status']='confirmed';$settings['ipaymu.mode']='sandbox';
  $snapshot['user']['id']='another-member';controller()->start('HR-TEST');check($paymentCalls===0,'Wrong member cannot charge');$snapshot['user']['id']='member-a';
  $result=controller()->start('HR-TEST');check($result->status===303&&$result->headers['Location']==='https://sandbox.ipaymu.com/payment/provider-session','Checkout redirect');
  controller()->start('HR-TEST');check($paymentCalls===1,'Duplicate start reuses session');
@@ -44,6 +45,10 @@ try{
  $c->response=new TestResponse();check($c->notify('HR-TEST',$token)->status===200,'Replay acknowledged');check($paymentCalls===1,'Replay never charges again');
  controller()->start('HR-TEST');check($paymentCalls===1,'Already paid cannot create another charge');
  $snapshot['bookings'][0]['id']='HR-TIMEOUT';$providerFailure=true;controller()->start('HR-TIMEOUT');$calls=$paymentCalls;controller()->start('HR-TIMEOUT');check($calls===$paymentCalls,'Ambiguous timeout blocks retry charge');
+ $snapshot['bookings'][0]['id']='HR-PENDING';$snapshot['bookings'][0]['status']='pending';$providerFailure=false;
+ $before=$paymentCalls;$result=controller()->start('HR-PENDING');check($paymentCalls===$before+1&&$result->status===303,'Sandbox pending opens checkout');
+ $snapshot['bookings'][0]['id']='HR-PRODUCTION';$settings['ipaymu.mode']='production';$before=$paymentCalls;controller()->start('HR-PRODUCTION');check($paymentCalls===$before,'Production pending remains blocked');
  echo "Passed payment controller: CSRF, origin, ownership, confirmation, duplicate checkout, forged callback, callback token, server verification, durable paid status, replay and ambiguous timeout.\n";
 }finally{foreach(glob(WRITEPATH.'ipaymu/*')?:[] as $f)unlink($f);@rmdir(WRITEPATH.'ipaymu');@rmdir(WRITEPATH);}
 }
+

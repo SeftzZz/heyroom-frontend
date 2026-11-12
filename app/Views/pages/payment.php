@@ -13,13 +13,14 @@
 <p><?= esc($booking['hotelName']) ?> · <?= esc($booking['id']) ?><br><?= esc($booking['checkin']) ?> → <?= esc($booking['checkout']) ?></p>
 <h2>Rp <?= number_format($booking['total'],0,',','.') ?></h2>
 <?php if($message): ?><p role="status"><?= esc($message) ?></p><?php endif; ?>
-<?php if(($record['mode']??$mode)==='sandbox'): ?><p><strong><?= $en?'Sandbox: test payments only; no real payment.':'Sandbox: hanya pengujian, bukan pembayaran nyata.' ?></strong></p><?php endif; ?>
+<?php if(($record['mode']??$mode)==='sandbox'): ?><p><strong><?= $en?'Sandbox: test payments only; pending bookings may open checkout. No real payment or hotel confirmation.':'Sandbox: pesanan pending dapat membuka checkout untuk pengujian. Bukan pembayaran nyata atau konfirmasi hotel.' ?></strong></p><?php endif; ?>
 <?php if($record): $statuses=['creating'=>['Permintaan pembayaran sedang diperiksa. Hubungi support sebelum mencoba ulang.','The payment request needs review. Contact support before retrying.'],'pending'=>['Menunggu pembayaran atau verifikasi iPaymu.','Waiting for payment or iPaymu verification.'],'paid'=>['Pembayaran berhasil diverifikasi.','Payment verified successfully.'],'refunded'=>['Pengembalian dana terverifikasi.','Refund verified.'],'cancelled'=>['Pembayaran dibatalkan. Hubungi support untuk melanjutkan.','Payment cancelled. Contact support to continue.'],'failed'=>['Pembayaran gagal. Hubungi support untuk pemeriksaan.','Payment failed. Contact support for review.'],'expired'=>['Pembayaran kedaluwarsa. Hubungi support sebelum membuat transaksi baru.','Payment expired. Contact support before creating another transaction.']]; ?>
 <p role="status"><strong><?= esc(($statuses[$record['status']]??['Status belum diketahui','Unknown status'])[$en?1:0]) ?></strong></p>
 <p><?= $en?'Payment reference':'Referensi pembayaran' ?>: <?= esc($record['reference']) ?></p>
 <form method="post" action="<?= esc(base_url('payment/'.$booking['id'].'/refresh'),'attr') ?>"><input type="hidden" name="payment_csrf" value="<?= esc($paymentCsrf,'attr') ?>"><button class="nav-cta" type="submit"><?= $en?'Check status':'Periksa status' ?></button></form>
 <?php endif; ?>
-<?php if(!$enabled): ?><p><?= $en?'Online payment is not yet available. Contact support for assistance.':'Pembayaran online belum tersedia. Hubungi support untuk bantuan.' ?></p>
+<p><?= $en?'Booking status':'Status pesanan' ?>: <strong><?= esc($bookingStatus??$booking['status']??'') ?></strong></p>
+<?php if(!$enabled): ?><p><?= $en?'Online payment is not yet available. Contact support for assistance.':'Pembayaran online belum tersedia. Hubungi support untuk bantuan.' ?></p><p><?= $en?'Configuration code':'Kode konfigurasi' ?>: <?= esc($configurationIssue??'ipaymu-not-configured') ?>. <?= $en?'Check enabled, mode, VA and API Key on the server; sandbox requires its own credentials.':'Periksa enabled, mode, VA dan API Key di server; sandbox memakai kredensial sandbox.' ?></p>
 <?php elseif(!$eligible): ?><p><?= $en?'Payment requires a confirmed booking with no existing payment. Contact the hotel team for confirmation or reconciliation.':'Pembayaran memerlukan pesanan terkonfirmasi tanpa pembayaran sebelumnya. Hubungi tim hotel untuk konfirmasi atau pemeriksaan pembayaran.' ?></p>
 <?php endif; ?>
 <?php if(!$record||$record['status']==='pending'): ?>
@@ -38,3 +39,4 @@
 </section><?php endforeach; ?>
 </main><footer class="member-footer">© <?= date('Y') ?> HeyRoom</footer>
 <?= $this->endSection() ?>
+

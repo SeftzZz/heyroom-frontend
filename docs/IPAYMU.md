@@ -36,3 +36,11 @@ Official implementation references:
 - https://docs.ipaymu.com/en/docs/signature
 - https://docs.ipaymu.com/en/docs/callback
 - https://docs.ipaymu.com/id/docs/transaction/check-transaction
+
+## Sandbox checkout troubleshooting (2026-11-12)
+
+Sandbox now permits `pending` as well as `confirmed` bookings to open test checkout. Production still requires `confirmed`. Cancelled/finished/demo statuses and any existing manual payment remain blocked. Sandbox checkout never confirms hotel inventory or creates a real payment.
+
+Use `php spark ipaymu:diagnose BOOKING-ID` on the frontend server. It prints configuration issue codes and local checkout state without displaying credentials or calling iPaymu. The payment page also shows the web configuration issue and booking status, since CLI and PHP-FPM environments can differ. `ipaymu.mode = sandbox` alone does not enable checkout: enabled, a valid sandbox VA and sandbox API Key are also required. Active channels in the merchant dashboard do not replace API checkout creation.
+
+If a stored record is `creating`, an earlier attempt may be ambiguous. Inspect the safe error code on the payment page or `writable/logs/`. Reconcile with the provider before retrying; do not delete the JSON payment record or create another charge blindly. Provider failures are logged using only a booking ID and safe code; credentials and request/response bodies are not logged.

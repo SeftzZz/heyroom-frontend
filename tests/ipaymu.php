@@ -28,6 +28,7 @@ $form=['trx_id'=>'1234','status_code'=>'1','is_escrow'=>'0'];$normal=['additiona
 $booking=['id'=>'HR-TEST','total'=>150000,'status'=>'confirmed'];check(PaymentStore::eligible($booking,[]),'confirmed is payable');
 foreach(['pending','cancelled','pending-demo','checked-out'] as $status){$b=$booking;$b['status']=$status;check(!PaymentStore::eligible($b,[]),'unconfirmed or finished booking');}
 check(!PaymentStore::eligible($booking,[['bookingId'=>'HR-TEST','status'=>'verified-manual','amount'=>100]]),'partial manual payment prevents double charge');
+$pending=$booking;$pending['status']='pending';check(PaymentStore::eligible($pending,[],true),'sandbox pending eligible');check(!PaymentStore::eligible($pending,[],false),'production pending blocked');$pending['status']='cancelled';check(!PaymentStore::eligible($pending,[],true),'sandbox cancelled blocked');
 $dir=sys_get_temp_dir().'/heyroom-pay-'.bin2hex(random_bytes(8));$store=new PaymentStore($dir);
 try{
  $count=0;for($i=0;$i<2;$i++)$store->transact('HR-TEST',function(&$r)use(&$count){if(!$r){$r=['status'=>'creating','reference'=>'HR-ONE'];$count++;}});
@@ -39,3 +40,4 @@ try{
 $pages=json_decode(file_get_contents(__DIR__.'/../app/Data/information.json'),true,512,JSON_THROW_ON_ERROR);
 foreach(['faq','refund','terms'] as $type){check(count($pages[$type]['sections'])>=5,'complete content');foreach($pages[$type]['sections'] as $section)foreach(['id','en'] as $l)check(strlen($section['body'][$l])>50,'bilingual copy');}
 echo "Passed iPaymu: exact signatures, checkout hosts, callback tampering, authoritative verification, amount/session/reference mismatch, replay ordering, booking eligibility, duplicate submits, durable records and bilingual policies.\n";
+

@@ -6,7 +6,15 @@ class Ipaymu
 {
     public function __construct(private string $va, private string $key, private string $mode='sandbox', private $transport=null) {}
     public static function configured(): self {return new self((string)env('ipaymu.va',''),(string)env('ipaymu.apiKey',''),(string)env('ipaymu.mode','sandbox'));}
-    public function enabled(): bool {return filter_var(env('ipaymu.enabled',false),FILTER_VALIDATE_BOOLEAN)&&preg_match('/^[0-9]{6,30}$/',$this->va)&&strlen($this->key)>=16&&in_array($this->mode,['sandbox','production'],true);}
+    public function configurationIssue(): ?string
+    {
+        if(!filter_var(env('ipaymu.enabled',false),FILTER_VALIDATE_BOOLEAN))return 'ipaymu-disabled';
+        if(!in_array($this->mode,['sandbox','production'],true))return 'ipaymu-invalid-mode';
+        if(!preg_match('/^[0-9]{6,30}$/',$this->va))return 'ipaymu-invalid-va';
+        if(strlen($this->key)<16)return 'ipaymu-missing-key';
+        return null;
+    }
+    public function enabled(): bool {return $this->configurationIssue()===null;}
     public function mode(): string {return $this->mode;}
     public function signature(string $body): string {return hash_hmac('sha256','POST:'.$this->va.':'.hash('sha256',$body).':'.$this->key,$this->key);}
     public function request(string $path,array $data): array
@@ -17,7 +25,7 @@ class Ipaymu
         if($this->transport)return ($this->transport)($url,$body,$headers);
         $r=service('curlrequest')->post($url,['body'=>$body,'headers'=>$headers,'http_errors'=>false,'allow_redirects'=>false,'timeout'=>20,'connect_timeout'=>5]);
         $value=json_decode($r->getBody(),true,64,JSON_THROW_ON_ERROR);
-        if($r->getStatusCode()!==200||($value['Status']??0)!==200||!is_array($value['Data']??null))throw new \RuntimeException('provider-unavailable');
+        if($r->getStatusCode()!==200||(int)($value['Status']??0)!==200||!is_array($value['Data']??null))throw new \RuntimeException('ipaymu-api-'.(int)($value['Status']??$r->getStatusCode()));
         return $value['Data'];
     }
     public function checkoutUrl(string $url): bool
@@ -43,3 +51,4 @@ class Ipaymu
         $record['status']=$next;$record['transactionId']=$transactionId;$record['verifiedAt']=gmdate('c');return $record;
     }
 }
+
