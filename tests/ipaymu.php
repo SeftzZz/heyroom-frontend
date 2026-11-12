@@ -41,3 +41,9 @@ $pages=json_decode(file_get_contents(__DIR__.'/../app/Data/information.json'),tr
 foreach(['faq','refund','terms'] as $type){check(count($pages[$type]['sections'])>=5,'complete content');foreach($pages[$type]['sections'] as $section)foreach(['id','en'] as $l)check(strlen($section['body'][$l])>50,'bilingual copy');}
 echo "Passed iPaymu: exact signatures, checkout hosts, callback tampering, authoritative verification, amount/session/reference mismatch, replay ordering, booking eligibility, duplicate submits, durable records and bilingual policies.\n";
 
+
+
+$modern='https://sandbox-payment.ipaymu.com/#/bba891a9-ff87-4a23-8fdc-2ffd8b23def8';
+check($api->checkoutUrl($modern),'modern sandbox checkout');
+foreach(['https://sandbox-payment.ipaymu.com.evil.test/#/bba891a9-ff87-4a23-8fdc-2ffd8b23def8','https://sandbox-payment.ipaymu.com/#/bad','https://sandbox-payment.ipaymu.com/?next=evil#/bba891a9-ff87-4a23-8fdc-2ffd8b23def8'] as $url)check(!$api->checkoutUrl($url),'reject malformed modern checkout');
+check(!(new \App\Libraries\Ipaymu('123456789','test-only-api-key','production'))->checkoutUrl($modern),'production rejects sandbox checkout');

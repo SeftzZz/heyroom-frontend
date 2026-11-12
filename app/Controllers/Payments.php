@@ -26,6 +26,15 @@ class Payments extends BaseController
         if($record&&$record['userId']!==$snapshot['user']['id'])throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
         $csrf=session()->get('payment_csrf');if(!$csrf){$csrf=bin2hex(random_bytes(32));session()->set('payment_csrf',$csrf);}
         $api=Ipaymu::configured();$eligible=PaymentStore::eligible($booking,$snapshot['payments']??[],$api->mode()==='sandbox');
+        // Resume only the retained, validated provider session; never issue another checkout.
+        if($api->enabled()&&$eligible&&$record&&$record['mode']===$api->mode()&&(int)$record['amount']===(int)$booking['total']){
+            $record=(new PaymentStore())->transact($id,function(&$r)use($api){
+                if(($r['status']??'')==='creating'&&($r['failureCode']??'')==='invalid-checkout'&&!empty($r['providerRespondedAt'])&&!empty($r['sessionId'])&&$api->checkoutUrl($r['url']??'')&&parse_url($r['url'],PHP_URL_FRAGMENT)==='/'.$r['sessionId']){
+                    $r['status']='pending';unset($r['failureCode']);$r['checkoutRecoveredAt']=gmdate('c');
+                }
+                return $r;
+            });
+        }
         $checkoutUrl=$api->enabled()&&$eligible&&$record&&$record['status']==='pending'&&$record['mode']===$api->mode()&&(int)$record['amount']===(int)$booking['total']&&$api->checkoutUrl($record['url']??'')?$record['url']:null;
         return view('pages/payment',['cms'=>(new PublishedContent())->snapshot()['modules'],'booking'=>$booking,'record'=>$record,'enabled'=>Ipaymu::configured()->enabled(),'mode'=>Ipaymu::configured()->mode(),'eligible'=>PaymentStore::eligible($booking,$snapshot['payments']??[],$api->mode()==='sandbox'),'configurationIssue'=>$api->configurationIssue(),'bookingStatus'=>$booking['status'],'checkoutUrl'=>$checkoutUrl,'paymentCsrf'=>$csrf,'message'=>session()->getFlashdata('payment_message')]);
     }

@@ -67,7 +67,10 @@ class Ipaymu
     }
     public function checkoutUrl(string $url): bool
     {
-        $p=parse_url($url);return ($p['scheme']??'')==='https'&&($p['host']??'')===($this->mode==='production'?'my':'sandbox').'.ipaymu.com'&&!isset($p['user'])&&!isset($p['pass'])&&!isset($p['port'])&&str_starts_with($p['path']??'','/payment/');
+        $p=parse_url($url);
+        if(!$p||($p['scheme']??'')!=='https'||isset($p['user'])||isset($p['pass'])||isset($p['port']))return false;
+        if(($p['host']??'')===($this->mode==='production'?'my':'sandbox').'.ipaymu.com')return str_starts_with($p['path']??'','/payment/');
+        return $this->mode==='sandbox'&&($p['host']??'')==='sandbox-payment.ipaymu.com'&&($p['path']??'')==='/'&&!isset($p['query'])&&preg_match('~^/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$~i',$p['fragment']??'')===1;
     }
     public function validCallback(array $data,string $signature,bool $form=false): bool
     {
@@ -88,6 +91,7 @@ class Ipaymu
         $record['status']=$next;$record['transactionId']=$transactionId;$record['verifiedAt']=gmdate('c');return $record;
     }
 }
+
 
 
 
