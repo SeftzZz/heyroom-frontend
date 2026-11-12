@@ -35,19 +35,29 @@ class Ipaymu
     {
         $this->lastFailure=null;
         if(!in_array($path,['payment','transaction','balance'],true)||!in_array($this->mode,['sandbox','production'],true))throw new \RuntimeException('invalid-provider');
-        // Match the official PHP checkout sample: URL slashes remain unescaped.
-        // The exact same bytes are signed and transmitted. Callback encoding is separate.
-        $body=json_encode($data,JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);$headers=['Content-Type'=>'application/json','Accept'=>'application/json','va'=>$this->va,'signature'=>$this->signature($body),'timestamp'=>gmdate('YmdHis')];
+        // PHP and JavaScript examples encode Unicode differently. Try the PHP form first.
+        $bodies=array_values(array_unique([
+            json_encode($data,JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR),
+            json_encode($data,JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),
+        ]));
         $url='https://'.($this->mode==='production'?'my':'sandbox').'.ipaymu.com/api/v2/'.$path;
-        if($this->transport)return ($this->transport)($url,$body,$headers);
-        $r=service('curlrequest')->post($url,['body'=>$body,'headers'=>$headers,'http_errors'=>false,'allow_redirects'=>false,'timeout'=>20,'connect_timeout'=>5]);
-        $value=json_decode($r->getBody(),true,64,JSON_THROW_ON_ERROR);
-        if($r->getStatusCode()!==200||(int)($value['Status']??0)!==200||!is_array($value['Data']??null)){
+        foreach($bodies as $index=>$body){
+            $headers=['Content-Type'=>'application/json','Accept'=>'application/json','va'=>$this->va,'signature'=>$this->signature($body),'timestamp'=>gmdate('YmdHis')];
+            if($this->transport)return ($this->transport)($url,$body,$headers);
+            $r=service('curlrequest')->post($url,['body'=>$body,'headers'=>$headers,'http_errors'=>false,'allow_redirects'=>false,'timeout'=>20,'connect_timeout'=>5]);
+            $value=json_decode($r->getBody(),true,64,JSON_THROW_ON_ERROR);
+            if($r->getStatusCode()===200&&(int)($value['Status']??0)===200&&is_array($value['Data']??null)){
+                $this->lastFailure=null;return $value['Data'];
+            }
             $this->lastFailure=['httpStatus'=>$r->getStatusCode(),'apiStatus'=>(int)($value['Status']??$r->getStatusCode()),'reason'=>self::safeFailureReason($value['Message']??null)];
-            throw new \RuntimeException('ipaymu-api-'.$this->lastFailure['apiStatus']);
+            // An explicit signature rejection did not create a checkout. Never retry timeouts,
+            // credential failures, unknown replies, successful requests or identical JSON bodies.
+            $retry=$path==='payment'&&$index===0&&count($bodies)===2&&in_array($r->getStatusCode(),[200,401],true)&&$this->lastFailure['apiStatus']===401&&$this->lastFailure['reason']==='unauthorized-signature';
+            if(!$retry)throw new \RuntimeException('ipaymu-api-'.$this->lastFailure['apiStatus']);
         }
-        return $value['Data'];
+        throw new \RuntimeException('ipaymu-api-'.($this->lastFailure['apiStatus']??0));
     }
+
     /** Authenticates a read-only request; never returns balances to the caller. */
     public function checkAuthentication(): void
     {
