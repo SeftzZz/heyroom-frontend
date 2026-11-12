@@ -19,7 +19,7 @@ class Ipaymu
     public function signature(string $body): string {return hash_hmac('sha256','POST:'.$this->va.':'.hash('sha256',$body).':'.$this->key,$this->key);}
     public function request(string $path,array $data): array
     {
-        if(!in_array($path,['payment','transaction'],true)||!in_array($this->mode,['sandbox','production'],true))throw new \RuntimeException('invalid-provider');
+        if(!in_array($path,['payment','transaction','balance'],true)||!in_array($this->mode,['sandbox','production'],true))throw new \RuntimeException('invalid-provider');
         $body=json_encode($data,JSON_THROW_ON_ERROR);$headers=['Content-Type'=>'application/json','Accept'=>'application/json','va'=>$this->va,'signature'=>$this->signature($body),'timestamp'=>gmdate('YmdHis')];
         $url='https://'.($this->mode==='production'?'my':'sandbox').'.ipaymu.com/api/v2/'.$path;
         if($this->transport)return ($this->transport)($url,$body,$headers);
@@ -27,6 +27,13 @@ class Ipaymu
         $value=json_decode($r->getBody(),true,64,JSON_THROW_ON_ERROR);
         if($r->getStatusCode()!==200||(int)($value['Status']??0)!==200||!is_array($value['Data']??null))throw new \RuntimeException('ipaymu-api-'.(int)($value['Status']??$r->getStatusCode()));
         return $value['Data'];
+    }
+    /** Authenticates a read-only request; never returns balances to the caller. */
+    public function checkAuthentication(): void
+    {
+        if(!$this->enabled())throw new \RuntimeException($this->configurationIssue());
+        $data=$this->request('balance',['account'=>$this->va]);
+        if((string)($data['Va']??'')!==$this->va)throw new \RuntimeException('ipaymu-account-mismatch');
     }
     public function checkoutUrl(string $url): bool
     {
