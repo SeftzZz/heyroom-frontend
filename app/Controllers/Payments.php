@@ -49,8 +49,20 @@ class Payments extends BaseController
             if($created){
                 $r=$store->transact($id,fn(&$r)=>$r);
                 $result=$api->request('payment',['product'=>['HeyRoom · '.$booking['hotelName']],'qty'=>['1'],'price'=>[(string)$r['amount']],'description'=>[$id.' · '.$booking['checkin'].' / '.$booking['checkout']],'returnUrl'=>base_url('payment/'.$id),'cancelUrl'=>base_url('payment/'.$id),'notifyUrl'=>base_url('ipaymu/notify/'.$id.'/'.$notifyToken),'referenceId'=>$r['reference'],'buyerName'=>$booking['contact']['name']??$snapshot['user']['name'],'buyerEmail'=>$booking['contact']['email']??$snapshot['user']['email'],'buyerPhone'=>$booking['contact']['phone']??$snapshot['user']['phone'],'expired'=>1,'feeDirection'=>'MERCHANT']);
-                if(empty($result['SessionID'])||!$api->checkoutUrl($result['Url']??''))throw new \RuntimeException('invalid-checkout');
-                $store->transact($id,function(&$r)use($result){$r['sessionId']=(string)$result['SessionID'];$r['url']=$result['Url'];$r['status']='pending';});
+                // Persist provider identifiers before validation: a rejected URL does not
+                // mean the provider failed to create a checkout session.
+                $sessionId=is_string($result['SessionID']??null)?$result['SessionID']:'';
+                $url=is_string($result['Url']??null)?$result['Url']:'';
+                $valid=$sessionId!==''&&$api->checkoutUrl($url);
+                $reference=$r['reference'];
+                $store->transact($id,function(&$record)use($sessionId,$url,$valid,$reference){
+                    if(($record['reference']??'')!==$reference||($record['status']??'')!=='creating')throw new \RuntimeException('payment-changed');
+                    $record['sessionId']=$sessionId;$record['url']=$url;
+                    $record['providerRespondedAt']=gmdate('c');
+                    if($valid)$record['status']='pending';
+                    else $record['failureCode']='invalid-checkout';
+                });
+                if(!$valid)throw new \RuntimeException('invalid-checkout');
             }
             $r=$store->transact($id,fn(&$r)=>$r);
             if($r['status']==='pending'&&isset($r['url'])&&$api->checkoutUrl($r['url']))return redirect()->to($r['url'],303);
@@ -116,6 +128,7 @@ class Payments extends BaseController
         catch(\Throwable $e){return $this->response->setStatusCode(503)->setJSON(['error'=>'verification-unavailable']);}
     }
 }
+
 
 
 

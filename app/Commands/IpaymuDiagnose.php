@@ -34,8 +34,10 @@ class IpaymuDiagnose extends BaseCommand
             CLI::write('Record status: '.($r['status']??'unknown'));
             CLI::write('Stored checkout URL: '.($api->checkoutUrl($r['url']??'')?'valid':'missing / invalid / different environment'));
             CLI::write('Provider session: '.(empty($r['sessionId'])?'missing':'present'));
+            if(($r['failureCode']??'')==='invalid-checkout')CLI::write('Checkout response: received but session or checkout URL failed validation. Provider identifiers retained; do not create another payment.');
             if(($r['status']??'')==='creating')CLI::write('Ambiguous attempt: reconcile with iPaymu before retrying. Do not delete the payment record.');
         }catch(\Throwable $e){CLI::error('Payment record could not be read.');}
         CLI::write('CLI and PHP-FPM may load different environment values; the payment page shows the web configuration code.');
     }
 }
+
