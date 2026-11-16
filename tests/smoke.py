@@ -62,11 +62,13 @@ with tempfile.TemporaryFile() as log:
     assert response.read()==b''
   for f in (root/'app/Data').glob('*.json'):
    status,body,headers=request('data/'+f.name)
-   if f.stem in ['members','member-bookings','property-applications','loyalty','auth-config']:
+   if f.stem not in ['hotels','promos','hero-slides','hotel-partners','partner-content']:
     assert status==404,(f,status)
     continue
    assert status==200,(f,status,body[:1000])
-   assert json.loads(body)==json.loads(f.read_text()),f
+   expected={'hero-slides':{'slides':[]},'partner-content':{'statuses':[],'services':[],'models':[],'stages':[],'faq':[]}}.get(f.stem,[])
+   assert json.loads(body)==expected,(f,body)
+   assert headers['X-HeyRoom-Content']=='unavailable',headers
    assert 'application/json' in headers['Content-Type']
   for path in ['data/unknown.json','data/env.json','app/Config/App.php','.env','env','vendor/autoload.php','data/MEMBER-DATA.md']:
    assert request(path)[0]==404,path
@@ -77,3 +79,4 @@ with tempfile.TemporaryFile() as log:
   proc.terminate();proc.wait(timeout=10)
   if proc.returncode not in [0,-15]:
    log.seek(0);print(log.read().decode())
+

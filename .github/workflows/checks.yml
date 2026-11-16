@@ -1,0 +1,19 @@
+name: Frontend backend content checks
+on: [push, pull_request]
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: intl, mbstring, curl
+          tools: composer:v2
+      - run: composer install --no-dev --prefer-dist --no-interaction
+      - run: php tests/verify-migration.php
+      - run: php tests/published-content.php
+      - run: node tests/content-rules.cjs
+      - run: find app tests -name '*.php' -print0 | xargs -0 -n1 php -l
+      - run: php spark routes
+      - run: python3 tests/smoke.py

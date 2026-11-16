@@ -2,7 +2,7 @@
 namespace App\Controllers;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\ResponseInterface;
-/** Public browser demo fixtures only. Never add production or private data. */
+/** Same-origin projection of published backend content. Private datasets stay unavailable. */
 class DemoData extends BaseController
 {
     private const FILES = [
@@ -16,7 +16,7 @@ class DemoData extends BaseController
         }
         if(in_array($name,['members','member-bookings','property-applications','loyalty','auth-config'],true)) {throw PageNotFoundException::forPageNotFound();}
         $snapshot=(new \App\Libraries\PublishedContent())->snapshot();
-        $data=$snapshot['modules'][$name]??json_decode(file_get_contents(APPPATH.'Data/'.$name.'.json'),true,512,JSON_THROW_ON_ERROR);
+        $data=$snapshot['modules'][$name]??[];
         if($name==='hotels') {$data=(new \App\Libraries\PublishedContent())->catalog($data);}
         if($name==='promos') {$data=array_values(array_filter($data,fn($p)=>$p['active']??false));usort($data,fn($a,$b)=>($a['sortOrder']??0)<=>($b['sortOrder']??0));}
         $this->response->setHeader('X-HeyRoom-Content',$snapshot['source']);
@@ -24,3 +24,4 @@ class DemoData extends BaseController
             ->setHeader('X-Content-Type-Options', 'nosniff')->setJSON($data);
     }
 }
+

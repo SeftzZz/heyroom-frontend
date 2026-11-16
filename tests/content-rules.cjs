@@ -26,3 +26,8 @@ assert.equal(cms.promoAllowed({...promo,minimumSpend:500000},hotel,2,100),false)
 assert.equal(cms.cleanHref('partners.html#apply'),'https://heyroom.id/partners#apply');
 assert.equal(cms.cleanHref('javascript:alert(1)'),'#');
 console.log('Passed content rules: copy fallback, clean links, inventory date bounds, breakfast modes, tax/fee and promo restrictions.');
+
+
+assert.equal(cms.limit(hotel,{id:'unconfigured',active:true},'2026-11-12','2026-11-14'),0);
+assert.equal(typeof cms.data,'function');
+cms.data('availability').then(data=>assert.equal(data.length,1));

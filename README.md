@@ -17,7 +17,7 @@ PHP 8.2+ dengan intl dan mbstring; Composer 2.0.14+.
 
 - app/Controllers/Home.php: enam halaman melalui routing CI4.
 - app/Views/layouts, partials, pages: layout bersama, header, dan halaman.
-- app/Controllers/DemoData.php: endpoint JSON dengan whitelist.
+- app/Controllers/DemoData.php: proyeksi JSON publik dari API backend dengan whitelist.
 - app/Data: fixture JSON di luar document root.
 - public: front controller, aset, JavaScript, CSS, logo.
 - writable: log, session, cache framework.
@@ -65,13 +65,13 @@ Hotel/kamar aktif, harga, stok, promo, slider, destinasi, jaringan hotel,
 teks dua bahasa, kemitraan, navigasi/footer, brand, halaman legal dan aturan
 sarapan/pajak/biaya memakai konten dashboard. Simpan draft lalu Publikasikan
 di dashboard; perubahan terlihat setelah cache maksimal 15 detik.
-Jika API gagal, salinan terakhir dipakai hingga 30 hari; sebelum ada salinan,
-fixture lokal menjadi cadangan. Header X-HeyRoom-Content menunjukkan
-live, cache, stale atau fallback. Perubahan stok bukan reservasi stok otomatis.
+Jika API gagal, salinan backend terakhir dipakai hingga 30 hari; sebelum ada salinan,
+katalog/promo/slider/jaringan hotel kosong. Fixture demo tidak dipakai. Header
+X-HeyRoom-Content menunjukkan live, cache, stale atau unavailable. Perubahan stok bukan reservasi stok otomatis.
 
-Saat deploy backend pertama kali jalankan `php spark cms:publish-initial`,
-lalu pulihkan kepemilikan writable ke user PHP FPM. Perintah ini melewati
-modul yang sudah mempunyai versi terpublikasi.
+Publikasikan modul yang siap melalui CMS backend. Hotel dan tipe kamar harus
+aktif; lengkapi harga, stok dan foto sebelum publikasi. Jangan mempublikasikan
+seluruh seed contoh untuk mengisi tampilan frontend.
 Data privat memakai jalur member terautentikasi yang dijelaskan di bawah;
 endpoint konten publik tidak pernah memuat akun atau transaksi.
 
@@ -115,3 +115,23 @@ manual dikelola tim; status booking tidak otomatis memberi poin atau menagih uan
 Validasi dua aplikasi: `python3 tests/member-sync.py` (HEYROOM_BACKEND_PATH bila
 checkout backend berbeda). Menguji autentikasi, CSRF/HMAC/replay, kepemilikan,
 harga server, stok, idempotensi, pembaruan dashboard, logout dan penonaktifan.
+
+
+## Katalog operasional HeyCorp
+
+Frontend menggunakan snapshot `/api/v1/site` dari backend untuk kartu hotel, pencarian kota/provinsi/nama hotel, koordinat pencarian terdekat, kamar, harga/stok, promo, slider dan jaringan properti. Filter provinsi berasal dari hotel aktif yang diterbitkan, sehingga tidak menampilkan wilayah demo tanpa hotel. Halaman dan skrip utama menggunakan snapshot yang sama agar katalog dan ketersediaan selaras. Media relatif mengarah ke domain backend, sedangkan URL eksternal tetap dipertahankan.
+
+Cache konten menggunakan versi baru agar cache demo dari instalasi lama tidak terpakai. Endpoint `/data/*.json` tetap tersedia sebagai proyeksi konten publik, tanpa fallback ke fixture lokal. Dataset privat tetap 404. Stok kamar yang belum diisi dianggap nol, bukan stok contoh lima kamar.
+
+Delapan hotel hasil impor HeyCorp masuk sebagai draft/inaktif sampai data komersial dilengkapi. Status confirm/live pada laporan bukan izin otomatis untuk menjual kamar. Hotel tidak akan terlihat di website sebelum diaktifkan dan dipublikasikan di CMS; tipe kamar aktif dengan stok tersedia diperlukan agar muncul dalam hasil tanggal menginap. Jika semuanya belum siap, daftar kosong adalah hasil yang benar.
+
+Deploy frontend:
+
+```bash
+cd /www/wwwroot/heyroom.id
+git pull --ff-only origin main
+```
+
+Pastikan `.env` mengarah ke `publishedcontent.baseURL = 'https://partnership.heyroom.id/'`. Konten yang telah dipublikasikan terlihat setelah cache maksimal 15 detik. Jalankan perintah penulisan framework sebagai user PHP-FPM; jangan membuat cache milik root. Tidak perlu mengubah key API member untuk perubahan katalog ini.
+
+Validasi adapter: `php tests/published-content.php`; aturan browser: `node tests/content-rules.cjs`; HTTP CI4 tanpa backend: `python3 tests/smoke.py`.

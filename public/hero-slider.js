@@ -14,5 +14,6 @@
  hero.addEventListener('mouseenter',()=>{hover=true;stop()});hero.addEventListener('mouseleave',()=>{hover=false;schedule()});hero.addEventListener('focusin',stop);hero.addEventListener('focusout',()=>setTimeout(schedule,0));document.addEventListener('visibilitychange',schedule);motion.addEventListener('change',schedule);
  hero.addEventListener('touchstart',e=>{touchStart={x:e.touches[0].clientX,y:e.touches[0].clientY}},{passive:true});hero.addEventListener('touchend',e=>{if(!touchStart||!slides.length)return;let dx=e.changedTouches[0].clientX-touchStart.x,dy=e.changedTouches[0].clientY-touchStart.y;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)show(index+(dx<0?1:-1));touchStart=null},{passive:true});
  document.getElementById('language').addEventListener('click',()=>{if(slides.length)render()});
- fetch('data/hero-slides.json').then(r=>{if(!r.ok)throw Error();return r.json()}).then(data=>{slides=(data.slides||[]).filter(s=>s.active!==false&&s.image&&s.title);if(!slides.length)return;interval=Math.max(4000,Number(data.autoplayMs)||6500);render()}).catch(()=>{});
+ HeyCMS.data('hero-slides').then(data=>{slides=(data.slides||[]).filter(s=>s.active!==false&&s.image&&s.title);if(!slides.length)return;interval=Math.max(4000,Number(data.autoplayMs)||6500);render()}).catch(()=>{});
 })();
+

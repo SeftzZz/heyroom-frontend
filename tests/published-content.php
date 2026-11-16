@@ -1,0 +1,28 @@
+<?php
+// Exercise the production adapter without a running remote API.
+require __DIR__.'/../app/Libraries/PublishedContent.php';
+$settings=(object)['baseURL'=>'https://partnership.heyroom.id/','cacheSeconds'=>0,'timeoutSeconds'=>3];
+$memory=new class {public array $rows=[];function get($key){return $this->rows[$key]??null;}function save($key,$value,$ttl){$this->rows[$key]=$value;}};
+$http=new class {public array $payload=[];public int $status=200;function get($url,$options){if($url!=='https://partnership.heyroom.id/api/v1/site')throw new RuntimeException('Wrong API');return new class($this->payload,$this->status){function __construct(private array $payload,private int $status){}function getStatusCode(){return $this->status;}function getBody(){return json_encode($this->payload);}};}};
+function config($name){global $settings;return $settings;}
+function cache(){global $memory;return $memory;}
+function service($name){global $http;return $http;}
+function check($ok,$message){if(!$ok)throw new RuntimeException($message);}
+$adapter=new App\Libraries\PublishedContent();
+$http->status=503;
+$memory->rows['heyroom_content_'.sha1($settings->baseURL).'_last']=['modules'=>['hotels'=>[['name'=>'LEGACY DEMO']]]];
+$missing=$adapter->snapshot();check($missing['source']==='unavailable'&&$missing['modules']['hotels']===[],'No fixtures or legacy cache on cold failure');
+$http->status=200;$http->payload=['modules'=>['hotels'=>[
+ ['id'=>100001,'name'=>'The Sahira Hotel Bogor','active'=>true,'city'=>'Kota Bogor','province'=>'Jawa Barat','latitude'=>-6.5749112,'longitude'=>106.7999397,'image'=>'uploads/hotel.jpg','gallery'=>['/uploads/gallery.jpg'],'roomTypes'=>[['id'=>'real','active'=>true,'price'=>450000,'inventory'=>2,'image'=>'/uploads/room.jpg'],['id'=>'hidden','active'=>false]]],
+ ['id'=>100008,'active'=>false,'name'=>'Draft hotel'],['id'=>9,'active'=>true,'isDemo'=>true]],'members'=>[['email'=>'PRIVATE']],'promos'=>[]],'revisions'=>['hotels'=>8]];
+$live=$adapter->snapshot();$hotel=$live['modules']['hotels'][0];
+check($live['source']==='live'&&count($live['modules']['hotels'])===1,'Only active published operational hotels');
+check($hotel['city']==='Kota Bogor'&&$hotel['latitude']===-6.5749112,'Real location unchanged');
+check($hotel['image']==='https://partnership.heyroom.id/uploads/hotel.jpg'&&$hotel['roomTypes'][0]['image']==='https://partnership.heyroom.id/uploads/room.jpg','Backend media origin');
+check($hotel['gallery'][0]==='https://partnership.heyroom.id/uploads/gallery.jpg'&&count($hotel['roomTypes'])===1,'Gallery URLs and inactive rooms');
+check(!isset($live['modules']['members'])&&$live['revisions']['hotels']===8,'Public module allowlist and revisions');
+$http->status=503;check($adapter->snapshot()['modules']['hotels']===$live['modules']['hotels'],'Last verified backend content during outage');
+$http->status=200;$http->payload=['modules'=>[]];$removed=$adapter->snapshot();check($removed['modules']['hotels']===[]&&$removed['modules']['hero-slides']['slides']===[],'Unpublished content does not resurrect old records');
+$http->status=503;check($adapter->snapshot()['modules']['hotels']===[],'Empty publication remains empty during outage');
+$settings->baseURL='file:///etc/';check($adapter->snapshot()['source']==='unavailable','Reject non-HTTP backend URL');
+echo "PASS published backend content, inactive/demo filtering, media origin, draft/private isolation, cold failure and stale cache migration\n";
