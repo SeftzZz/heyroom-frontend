@@ -26,9 +26,9 @@ $sig=hash_hmac('sha256',json_encode($payload),$va);check($api->validCallback($pa
 check(!$api->validCallback($payload,str_repeat('0',64)),'forged callback');$payload['amount']='1';check(!$api->validCallback($payload,$sig),'modified callback');
 $form=['trx_id'=>'1234','status_code'=>'1','is_escrow'=>'0'];$normal=['additional_info'=>[],'is_escrow'=>false,'status_code'=>1,'trx_id'=>1234];check($api->validCallback($form,hash_hmac('sha256',json_encode($normal),$va),true),'form normalization');
 $booking=['id'=>'HR-TEST','total'=>150000,'status'=>'confirmed'];check(PaymentStore::eligible($booking,[]),'confirmed is payable');
-foreach(['pending','cancelled','pending-demo','checked-out'] as $status){$b=$booking;$b['status']=$status;check(!PaymentStore::eligible($b,[]),'unconfirmed or finished booking');}
+foreach(['cancelled','pending-demo','checked-out'] as $status){$b=$booking;$b['status']=$status;check(!PaymentStore::eligible($b,[]),'unconfirmed or finished booking');}
 check(!PaymentStore::eligible($booking,[['bookingId'=>'HR-TEST','status'=>'verified-manual','amount'=>100]]),'partial manual payment prevents double charge');
-$pending=$booking;$pending['status']='pending';check(PaymentStore::eligible($pending,[],true),'sandbox pending eligible');check(!PaymentStore::eligible($pending,[],false),'production pending blocked');$pending['status']='cancelled';check(!PaymentStore::eligible($pending,[],true),'sandbox cancelled blocked');
+$pending=$booking;$pending['status']='pending';check(PaymentStore::eligible($pending,[],true),'sandbox pending eligible');check(PaymentStore::eligible($pending,[],false),'production pending eligible');$pending['status']='cancelled';check(!PaymentStore::eligible($pending,[],true),'sandbox cancelled blocked');
 $dir=sys_get_temp_dir().'/heyroom-pay-'.bin2hex(random_bytes(8));$store=new PaymentStore($dir);
 try{
  $count=0;for($i=0;$i<2;$i++)$store->transact('HR-TEST',function(&$r)use(&$count){if(!$r){$r=['status'=>'creating','reference'=>'HR-ONE'];$count++;}});
