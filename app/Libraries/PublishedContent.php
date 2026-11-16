@@ -29,6 +29,17 @@ class PublishedContent
                 'hotels','hero-slides','promos','destinations','hotel-partners','translations',
                 'terms-content','contact-content','faq-content','refund-content','pages','partner-content','booking-settings','navigation','site-settings','availability',
             ]));
+            // Retire the exact legacy seed notices while preserving edited CMS copy.
+            $notices=['Hotel, harga, dan promo ditampilkan sebagai data contoh.'=>'Informasi hotel, harga, dan ketersediaan mengikuti data properti.',
+                'Hotel, harga, dan promo merupakan data contoh.'=>'Informasi hotel, harga, dan ketersediaan mengikuti data properti.',
+                'Hotels, prices, and offers are sample data.'=>'Hotel details, rates and availability follow property data.',
+                'Hotels, prices and offers are sample data.'=>'Hotel details, rates and availability follow property data.'];
+            foreach(['id','en'] as $language){
+                $old=$modules['site-settings']['notice'][$language]??null;
+                if(is_string($old)&&isset($notices[$old]))$modules['site-settings']['notice'][$language]=$notices[$old];
+                $old=$modules['translations']['homepage'][$language]['demo']??null;
+                if(is_string($old)&&isset($notices[$old]))$modules['translations']['homepage'][$language]['demo']=$notices[$old];
+            }
             $modules=$this->normalizeAssets($modules,$base);
             $modules['hotels']=$this->catalog($modules['hotels']??[]);
             $modules=array_replace($this->defaults(),$modules);
