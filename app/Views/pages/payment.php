@@ -25,6 +25,38 @@
 .payment-card .information-payment{padding:12px 0 0}
 body.dark .payment-card>section{background:#102b4b;border-color:#284460}
 @media(max-width:600px){.payment-card{padding:24px 16px 40px}.payment-card>section{padding:24px 20px;border-radius:18px}.payment-card h1{margin-bottom:24px}.payment-card .information-back{margin-bottom:24px}}
+
+/* Keep the payment layout independent of shared page and navigation sizing. */
+main.payment-card{width:100%;max-width:808px;margin-inline:auto;padding:clamp(20px,4vw,48px) clamp(16px,4vw,24px) 64px;box-sizing:border-box;min-width:0}
+.payment-card *, .payment-card *::before, .payment-card *::after{box-sizing:border-box}
+.payment-card>section{width:100%;min-width:0;padding:clamp(20px,5vw,40px)}
+.payment-card>section[hidden]{display:none!important}
+.payment-card .information-back{display:inline-flex;align-items:center;min-height:44px;margin-bottom:20px;line-height:1.5}
+.payment-card h1{font-size:clamp(25px,5vw,38px);line-height:1.2;overflow-wrap:anywhere;text-wrap:balance}
+.payment-card h2{font-size:clamp(20px,4vw,26px);line-height:1.35;overflow-wrap:anywhere}
+.payment-card h2+p{line-height:1.8;word-break:normal;overflow-wrap:anywhere}
+.payment-card .payment-total{font-size:clamp(28px,6vw,40px);line-height:1.25;overflow-wrap:anywhere}
+.payment-card .payment-status{margin:20px 0;line-height:1.7;overflow-wrap:anywhere}
+.payment-card form{display:block;width:100%;min-width:0;margin:0}
+.payment-card .payment-consent{width:100%;padding:8px 0;gap:12px;text-align:left}
+.payment-card .payment-consent span{flex:1;min-width:0;overflow-wrap:anywhere}
+.payment-card .payment-consent input{appearance:auto;display:block;position:static;flex:0 0 20px;width:20px;height:20px;min-height:20px;margin:2px 0 0}
+.payment-card .payment-action{display:flex;width:100%;max-width:100%;min-height:54px;height:auto;padding:15px 18px;margin-top:20px;white-space:normal;line-height:1.5;overflow-wrap:anywhere;border:0}
+.payment-card .payment-action:focus-visible,.payment-card summary:focus-visible,.payment-card a:focus-visible{outline:3px solid #4d91e8;outline-offset:4px}
+.payment-card .payment-details{margin-top:28px}
+.payment-card .payment-details summary{min-height:44px;padding:10px 0;line-height:1.5}
+.payment-card .payment-details p{overflow-wrap:anywhere}
+.payment-card .payment-help{line-height:1.8}
+@media(max-width:480px){
+ main.payment-card{padding:16px 12px 32px;min-height:0}
+ .payment-card>section{padding:24px 18px;border-radius:18px}
+ .payment-card h1{margin-bottom:24px}
+ .payment-card .payment-status{padding:14px}
+ .payment-card .payment-consent{font-size:13px;line-height:1.8}
+ .payment-card .payment-action{font-size:14px}
+ .payment-card .payment-details{margin-top:24px}
+}
+@media(prefers-reduced-motion:reduce){.payment-card *{scroll-behavior:auto;transition:none}}
 </style>
 <?= $this->endSection() ?>
 <?= $this->section('content') ?>
