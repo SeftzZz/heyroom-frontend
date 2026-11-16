@@ -72,6 +72,9 @@ main.payment-card{width:100%;max-width:808px;margin-inline:auto;padding:clamp(20
 .payment-costs strong{text-align:right;overflow-wrap:anywhere}
 body.dark .payment-booking{background:#143353;border-color:#284460}
 @media(max-width:380px){.payment-booking{padding:16px}.payment-booking dl{grid-template-columns:minmax(0,1fr)}}
+.payment-card .payment-details-visible{margin:0 0 24px;padding:16px 18px;border:1px solid var(--line,#dfe5ec);border-radius:12px;background:var(--soft,#f4f6f8)}
+.payment-card .payment-details-visible h3{margin:0 0 10px;font-size:16px;line-height:1.5}
+.payment-card .payment-details-visible p{margin:6px 0}
 </style>
 <?= $this->endSection() ?>
 <?= $this->section('content') ?>
@@ -89,6 +92,11 @@ $canRefresh=$record&&$status==='pending'&&!$canResume;
 <a class="information-back" href="<?= esc(base_url('member#bookings'),'attr') ?>"><?= $en?'← My bookings':'← Pemesanan saya' ?></a>
 <p class="information-eyebrow">HEY!ROOM · IPAYMU</p>
 <h1><?= $en?'Complete payment':'Selesaikan pembayaran' ?></h1>
+<div class="payment-details payment-details-visible"><h3><?= $en?'Payment details':'Rincian pembayaran' ?></h3>
+<p><?= $en?'Booking status':'Status pesanan' ?>: <?= esc($bookingStatus??$booking['status']??'') ?></p>
+<?php if($record): ?><p><?= $en?'Payment reference':'Referensi pembayaran' ?>: <?= esc($record['reference']) ?></p><?php endif; ?>
+<?php if(!empty($record['providerFailure']['reason'])): ?><p><?= $en?'Support code':'Kode bantuan' ?>: <?= esc($record['providerFailure']['reason']) ?></p><?php endif; ?>
+</div>
 <h2><?= esc($booking['hotelName']) ?></h2>
 <p><?= esc($booking['checkin']) ?> → <?= esc($booking['checkout']) ?><br><?= $en?'Booking':'Pemesanan' ?>: <?= esc($booking['id']) ?></p>
 <?php
@@ -155,11 +163,6 @@ else $notice=$en?'Review your booking, accept the terms below, then continue to 
 <button class="nav-cta payment-action" type="submit"><?= $en?'Check payment status':'Periksa status pembayaran' ?></button>
 </form>
 <?php endif; ?>
-<details class="payment-details"><summary><?= $en?'Payment details':'Rincian pembayaran' ?></summary>
-<p><?= $en?'Booking status':'Status pesanan' ?>: <?= esc($bookingStatus??$booking['status']??'') ?></p>
-<?php if($record): ?><p><?= $en?'Payment reference':'Referensi pembayaran' ?>: <?= esc($record['reference']) ?></p><?php endif; ?>
-<?php if(!empty($record['providerFailure']['reason'])): ?><p><?= $en?'Support code':'Kode bantuan' ?>: <?= esc($record['providerFailure']['reason']) ?></p><?php endif; ?>
-</details>
 <p class="payment-help"><?= $en?'Need help?':'Butuh bantuan?' ?> <a href="<?= esc(base_url('contact'),'attr') ?>"><?= $en?'Contact HeyRoom':'Hubungi HeyRoom' ?></a></p>
 </section><?php endforeach; ?>
 </main><footer class="member-footer">© <?= date('Y') ?> HeyRoom</footer>
