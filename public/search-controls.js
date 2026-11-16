@@ -12,5 +12,15 @@
  document.getElementById('searchForm').addEventListener('submit',e=>{if(!checkin.value||!checkout.value){e.preventDefault();range.focus()}},true);
  document.getElementById('language').addEventListener('click',syncLanguage);
  syncLanguage();
+ // app.js can finish its first render before this script registers its updater.
+ // Hydrate independently so the first destination dropdown never needs a later render.
+ if(window.HeyCMS?.data){
+  window.HeyCMS.data('hotels').then(hotels=>{
+   if(Array.isArray(hotels))window.updateDestinationOptions(hotels);
+  }).catch(()=>{
+   // Keep existing options available if the data request fails.
+  });
+ }
 })();
+
 
