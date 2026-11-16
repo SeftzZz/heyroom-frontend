@@ -57,6 +57,21 @@ main.payment-card{width:100%;max-width:808px;margin-inline:auto;padding:clamp(20
  .payment-card .payment-details{margin-top:24px}
 }
 @media(prefers-reduced-motion:reduce){.payment-card *{scroll-behavior:auto;transition:none}}
+
+.payment-booking{margin:24px 0;padding:20px;border:1px solid var(--line,#dfe5ec);border-radius:16px;background:var(--soft,#f4f6f8)}
+.payment-card .payment-booking h3{font-size:16px;margin:0 0 16px}
+.payment-booking dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:0}
+.payment-booking dl>div{min-width:0}
+.payment-booking dt{font-size:12px;color:var(--muted,#64748b);margin-bottom:4px}
+.payment-booking dd{margin:0;font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+.payment-room-list{list-style:none;padding:0;margin:18px 0 0;border-top:1px solid var(--line,#dfe5ec)}
+.payment-room-list li{padding:12px 0;border-bottom:1px solid var(--line,#dfe5ec);font-size:14px;line-height:1.7;overflow-wrap:anywhere}
+.payment-room-list small{display:block;color:var(--muted,#64748b);font-size:13px}
+.payment-costs{margin-top:20px;padding-top:16px;border-top:1px solid var(--line,#dfe5ec)}
+.payment-costs>div{display:flex;justify-content:space-between;gap:16px;font-size:14px;line-height:1.7;margin:8px 0}
+.payment-costs strong{text-align:right;overflow-wrap:anywhere}
+body.dark .payment-booking{background:#143353;border-color:#284460}
+@media(max-width:380px){.payment-booking{padding:16px}.payment-booking dl{grid-template-columns:minmax(0,1fr)}}
 </style>
 <?= $this->endSection() ?>
 <?= $this->section('content') ?>
@@ -76,6 +91,41 @@ $canRefresh=$record&&$status==='pending'&&!$canResume;
 <h1><?= $en?'Complete payment':'Selesaikan pembayaran' ?></h1>
 <h2><?= esc($booking['hotelName']) ?></h2>
 <p><?= esc($booking['checkin']) ?> → <?= esc($booking['checkout']) ?><br><?= $en?'Booking':'Pemesanan' ?>: <?= esc($booking['id']) ?></p>
+<?php
+$stayNights=null;
+try{
+    $arrival=new \DateTimeImmutable((string)$booking['checkin']);
+    $departure=new \DateTimeImmutable((string)$booking['checkout']);
+    if($departure>$arrival)$stayNights=$arrival->diff($departure)->days;
+}catch(\Exception $e){}
+$bookingRooms=is_array($booking['rooms']??null)?$booking['rooms']:[];
+?>
+<div class="payment-booking">
+<h3><?= $en?'Booking details':'Detail pemesanan' ?></h3>
+<dl>
+<div><dt><?= $en?'Hotel / Property':'Hotel / Properti' ?></dt><dd><?= esc($booking['hotelName']) ?></dd></div>
+<div><dt><?= $en?'Booking number':'Nomor pemesanan' ?></dt><dd><?= esc($booking['id']) ?></dd></div>
+<div><dt>Check-in</dt><dd><?= esc($booking['checkin']) ?></dd></div>
+<div><dt>Check-out</dt><dd><?= esc($booking['checkout']) ?></dd></div>
+<?php if($stayNights!==null): ?><div><dt><?= $en?'Length of stay':'Lama menginap' ?></dt><dd><?= esc($stayNights) ?> <?= $en?'night(s)':'malam' ?></dd></div><?php endif; ?>
+<?php if(array_key_exists('breakfast',$booking)): ?><div><dt><?= $en?'Breakfast':'Sarapan' ?></dt><dd><?= $booking['breakfast']?($en?'Included':'Termasuk'):($en?'Not included':'Tidak termasuk') ?></dd></div><?php endif; ?>
+<?php foreach(['name'=>['Nama pemesan','Booked by'],'email'=>['Email pemesan','Booking email'],'phone'=>['Telepon pemesan','Booking phone']] as $field=>$labels): ?>
+<?php if(!empty($booking['contact'][$field])): ?><div><dt><?= esc($labels[$en?1:0]) ?></dt><dd><?= esc($booking['contact'][$field]) ?></dd></div><?php endif; ?>
+<?php endforeach; ?>
+</dl>
+<?php if($bookingRooms): ?><ul class="payment-room-list">
+<?php foreach($bookingRooms as $room): if(!is_array($room))continue; ?>
+<li><strong><?= esc($room['name']??($en?'Room':'Kamar')) ?></strong><small>
+<?php if(isset($room['quantity'])): ?><?= esc($room['quantity']) ?> <?= $en?'room(s)':'kamar' ?><?php endif; ?>
+<?php if(isset($room['guests'])): ?> · <?= esc($room['guests']) ?> <?= $en?'guest(s)':'tamu' ?><?php endif; ?>
+</small></li>
+<?php endforeach; ?></ul><?php endif; ?>
+<div class="payment-costs">
+<?php if(isset($booking['subtotal'])&&is_numeric($booking['subtotal'])): ?><div><span>Subtotal</span><strong>Rp <?= number_format((float)$booking['subtotal'],0,',','.') ?></strong></div><?php endif; ?>
+<?php if(isset($booking['discount'])&&is_numeric($booking['discount'])&&$booking['discount']>0): ?><div><span><?= $en?'Discount':'Diskon' ?></span><strong>− Rp <?= number_format((float)$booking['discount'],0,',','.') ?></strong></div><?php endif; ?>
+<div><span><?= $en?'Booking total':'Total pemesanan' ?></span><strong>Rp <?= number_format($booking['total'],0,',','.') ?></strong></div>
+</div>
+</div>
 <p class="payment-total"><strong>Rp <?= number_format($booking['total'],0,',','.') ?></strong></p>
 <?php if(($record['mode']??$mode)==='sandbox'): ?><p class="payment-sandbox"><?= $en?'Sandbox mode · No real payment.':'Mode sandbox · Tidak ada pembayaran nyata.' ?></p><?php endif; ?>
 <?php
