@@ -14,7 +14,7 @@ class IpaymuDiagnose extends BaseCommand
         $api=Ipaymu::configured();
         CLI::write('Mode: '.$api->mode());
         CLI::write('Configuration: '.($api->configurationIssue()??'OK'));
-        CLI::write('Checkout rule: '.($api->mode()==='sandbox'?'pending / confirmed (sandbox test only)':'confirmed only'));
+        CLI::write('Checkout rule: pending / confirmed');
         if(CLI::getOption('check-auth')!==null) {
             try{$api->checkAuthentication();CLI::write('API authentication: OK (no payment created; balance not displayed)','green');}
             catch(\Throwable $e){
