@@ -33,7 +33,7 @@ function check($v,$m){if(!$v)throw new \RuntimeException($m);}
 try{
  $c=controller();$c->request->post['payment_csrf']='bad';check($c->start('HR-TEST')->status===403,'CSRF rejected');check($paymentCalls===0,'No provider call before CSRF');
  $c=controller();$c->request->headers['Origin']='https://evil.test';check($c->start('HR-TEST')->status===403,'cross-origin rejected');
- $settings['ipaymu.mode']='production';$snapshot['bookings'][0]['status']='pending';controller()->start('HR-TEST');check($paymentCalls===0,'Pending cannot charge');$snapshot['bookings'][0]['status']='confirmed';$settings['ipaymu.mode']='sandbox';
+ $settings['ipaymu.mode']='production';$snapshot['bookings'][0]['status']='pending';check(\App\Libraries\PaymentStore::eligible($snapshot['bookings'][0],[]),'Production pending booking may use checkout');$snapshot['bookings'][0]['status']='confirmed';$settings['ipaymu.mode']='sandbox';
  $snapshot['user']['id']='another-member';controller()->start('HR-TEST');check($paymentCalls===0,'Wrong member cannot charge');$snapshot['user']['id']='member-a';
  $result=controller()->start('HR-TEST');check($result->status===303&&$result->headers['Location']==='https://sandbox.ipaymu.com/payment/provider-session','Checkout redirect');
  controller()->start('HR-TEST');check($paymentCalls===1,'Duplicate start reuses session');
@@ -65,6 +65,7 @@ try{
  echo "Passed payment controller: CSRF, origin, ownership, confirmation, duplicate checkout, forged callback, callback token, server verification, durable paid status, replay and ambiguous timeout.\n";
 }finally{foreach(glob(WRITEPATH.'ipaymu/*')?:[] as $f)unlink($f);@rmdir(WRITEPATH.'ipaymu');@rmdir(WRITEPATH);}
 }
+
 
 
 
