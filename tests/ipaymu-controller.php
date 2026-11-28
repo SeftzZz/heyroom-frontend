@@ -48,7 +48,7 @@ try{
  $snapshot['bookings'][0]['id']='HR-TIMEOUT';$providerFailure=true;controller()->start('HR-TIMEOUT');$calls=$paymentCalls;controller()->start('HR-TIMEOUT');check($calls===$paymentCalls,'Ambiguous timeout blocks retry charge');
  $snapshot['bookings'][0]['id']='HR-PENDING';$snapshot['bookings'][0]['status']='pending';$providerFailure=false;
  $before=$paymentCalls;$result=controller()->start('HR-PENDING');check($paymentCalls===$before+1&&$result->status===303,'Sandbox pending opens checkout');
- $snapshot['bookings'][0]['id']='HR-PRODUCTION';$settings['ipaymu.mode']='production';$before=$paymentCalls;controller()->start('HR-PRODUCTION');check($paymentCalls===$before,'Production pending remains blocked');
+ $snapshot['bookings'][0]['id']='HR-PRODUCTION';$settings['ipaymu.mode']='production';$before=$paymentCalls;controller()->start('HR-PRODUCTION');check($paymentCalls===$before+1,'Production pending may request checkout');
  $settings['ipaymu.mode']='sandbox';$snapshot['bookings'][0]['id']='HR-AUTH-REJECTED';$providerAuthFailure=true;controller()->start('HR-AUTH-REJECTED');
  $rejected=(new \App\Libraries\PaymentStore())->transact('HR-AUTH-REJECTED',fn(&$r)=>$r);check(\App\Libraries\PaymentStore::retryableRejection($rejected),'Explicit provider 401 is marked rejected');
  $providerAuthFailure=false;$response=controller()->start('HR-AUTH-REJECTED');$retry=(new \App\Libraries\PaymentStore())->transact('HR-AUTH-REJECTED',fn(&$r)=>$r);

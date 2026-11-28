@@ -2,7 +2,7 @@
 
 Tiga PR harus dipasang berurutan: report, backend, frontend. Semua fitur integrasi default mati. Tidak ada perubahan data server atau pengiriman sungguhan saat tes CI. Setelah diaktifkan, hanya katalog Confirm Update and Live dari report Production yang menjadi sumber hotel website. Master Hotel & Tarif Production menjadi sumber tipe kamar aktif, periode reguler/spesial, RO/RBF, dan hari weekend. Data Development tidak disalin ke Production.
 
-Hotel yang belum memiliki tipe kamar/periode aktif tetap tampil, tetapi tidak dapat dipesan. Allotment 0 juga tidak dapat dipesan. Isi master Production dan allotment dengan kondisi sebenarnya; jangan mengarang kamar, tarif atau stok. Tarif dasar website sama dengan tarif kontrak report, bukan markup otomatis. Promo, pajak dan service fee checkout yang sudah ada tetap berlaku. RBF memakai tarif paket per kamar per malam, bukan tambahan biaya per tamu. Revenue report dari website adalah total booking yang dibayar; biaya provider yang tidak tersedia tidak dikarang/dikurangkan otomatis.
+Hotel yang belum memiliki tipe kamar/periode aktif tetap tampil, tetapi tidak dapat dipesan. Allotment 0 juga tidak dapat dipesan. Master belum mempunyai stok terpisah per tipe kamar/PMS; batas website memakai allotment hotel dan booking aktif. Isi master Production dan allotment dengan kondisi sebenarnya; jangan mengarang kamar, tarif atau stok. Tarif dasar website sama dengan tarif kontrak report, bukan markup otomatis. Promo, pajak dan service fee checkout yang sudah ada tetap berlaku. RBF memakai tarif paket per kamar per malam, bukan tambahan biaya per tamu. Revenue report dari website adalah total booking yang dibayar; biaya provider yang tidak tersedia tidak dikarang/dikurangkan otomatis.
 
 Foto hotel, foto kamar dan hero slider memakai aset visual demo frontend. Identitas hotel, kapasitas kamar dan harga tidak diambil dari demo. Record CMS hotel lama tetap disimpan untuk referensi booking historis; menu hotel/availability dan editnya diblokir saat integrasi aktif. Tidak ada penghapusan riwayat reservasi.
 
@@ -109,4 +109,5 @@ Cron report `email:watch`, `whatsapp:watch` dan SQL mirror tetap seperti sekaran
 - Simulasikan report tidak tersedia: payment tetap tersimpan dan outbox pending. Setelah pulih, retry memprosesnya. Jangan membayar ulang.
 
 Booking historis tanpa signed report quote tidak diputar ulang massal; pembayaran terverifikasi tetap dicatat, tetapi pemetaan/biaya untuk sinkron historis perlu rekonsiliasi admin. Refund, pembatalan dan koreksi transaksi yang sudah dikirim tetap memerlukan prosedur rekonsiliasi yang sudah ada; tidak ada penghapusan/reversal ledger otomatis atau pengiriman ulang otomatis untuk status ambigu. Simpan backup dan pantau log saat aktivasi.
+
 
