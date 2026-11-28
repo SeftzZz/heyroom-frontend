@@ -114,7 +114,7 @@ class Payments extends BaseController
     {
         if(!$this->authorizedPost())return $this->response->setStatusCode(403)->setBody('Forbidden');
         try{[$s,$b]=$this->context($id);$api=Ipaymu::configured();$store=new PaymentStore();$r=$store->transact($id,fn(&$r)=>$r);
-            if($r&&$r['userId']===$s['user']['id']&&$r['mode']===$api->mode()&&!empty($r['transactionId'])){$updated=$api->verify($r,$r['transactionId']);$store->transact($id,function(&$r)use($updated){if($r['status']!=='refunded'&&($r['status']!=='paid'||$updated['status']==='refunded'))$r=$updated;});}
+            if($r&&$r['userId']===$s['user']['id']&&$r['mode']===$api->mode()&&!empty($r['transactionId'])){$updated=$api->verify($r,$r['transactionId']);$store->transact($id,function(&$r)use($updated){if($r['status']!=='refunded'&&($r['status']!=='paid'||$updated['status']==='refunded'))$r=$updated;});if(filter_var(env('reportsApi.enabled',false),FILTER_VALIDATE_BOOLEAN))\App\Libraries\ReportPaymentDelivery::dispatch($id,$updated);}
             else session()->setFlashdata('payment_message','Menunggu notifikasi terverifikasi iPaymu. Jangan membayar ulang jika dana sudah terpotong. / Waiting for a verified iPaymu notification. Do not pay twice.');
         }catch(\Throwable $e){session()->setFlashdata('payment_message','Status belum dapat diverifikasi. Coba lagi atau hubungi support. / Unable to verify status. Retry or contact support.');}
         return redirect()->to(base_url('payment/'.$id),303);
@@ -132,11 +132,13 @@ class Payments extends BaseController
             if(empty($r['sessionId']))return $this->response->setStatusCode(503)->setJSON(['error'=>'retry-later']);
             $updated=$api->verify($r,(string)($data['trx_id']??''));
             $store->transact($id,function(&$r)use($updated){if($r['status']!=='refunded'&&($r['status']!=='paid'||$updated['status']==='refunded'))$r=$updated;});
+            if(filter_var(env('reportsApi.enabled',false),FILTER_VALIDATE_BOOLEAN))\App\Libraries\ReportPaymentDelivery::dispatch($id,$updated);
             return $this->response->setJSON(['status'=>'OK']);
         }catch(\InvalidArgumentException|\JsonException $e){return $this->response->setStatusCode(400)->setJSON(['error'=>'invalid-notification']);}
         catch(\Throwable $e){return $this->response->setStatusCode(503)->setJSON(['error'=>'verification-unavailable']);}
     }
 }
+
 
 
 

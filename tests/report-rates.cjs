@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict');global.ReportRates=require('../public/report-rates.js');
+global.HeyCMS={get:()=>({maximumRoomsPerType:5,breakfast:{enabled:true,pricePerGuest:999999},taxPercentage:0,serviceFee:0})};
+const pricing=require('../public/booking-pricing.js');
+const room={id:'a',capacity:2,active:true,inventory:5,price:1,periods:[{id:'r',kind:'regular',from:'2026-01-01',to:'2028-12-31',active:true,mealMode:'separate',rates:{weekdayRo:200000,weekdayRbf:250000,weekendRo:300000,weekendRbf:350000}}]};
+const hotel={reportManaged:true,weekendDays:[5,6],roomTypes:[room]};
+assert.equal(ReportRates.quote(hotel,room,'2026-11-27','2026-11-30').amount,800000);
+assert.equal(ReportRates.quote(hotel,room,'2026-11-27','2026-11-30',true).amount,950000);
+const ro=pricing.calculate(hotel,{a:{quantity:2,guests:2}},3,false,null,'2026-11-27');assert.equal(ro.total,1600000);assert.equal(ro.breakfastTotal,0);
+const rbf=pricing.calculate(hotel,{a:{quantity:1,guests:1}},3,true,null,'2026-11-27');assert.equal(rbf.total,950000);assert.equal(rbf.breakfastTotal,0);
+room.periods[0].mealMode='ro-only';assert.equal(ReportRates.quote(hotel,room,'2026-11-27','2026-11-30',true),null);
+assert.throws(()=>pricing.calculate(hotel,{a:{quantity:1,guests:1}},3,true,null,'2026-11-27'));
+room.periods[0].mealMode='same';room.periods[0].rates.weekdayRbf=200000;room.periods[0].rates.weekendRbf=300000;assert.equal(ReportRates.quote(hotel,room,'2026-11-27','2026-11-30',true).amount,800000);
+room.periods.push({id:'special',kind:'special',from:'2026-11-28',to:'2026-11-28',active:true,mealMode:'separate',rates:{weekendRo:500000,weekendRbf:600000}});assert.equal(ReportRates.quote(hotel,room,'2026-11-27','2026-11-30').amount,1000000);
+assert.equal(ReportRates.quote(hotel,room,'2030-01-01','2030-01-02'),null);
+console.log('PASS report nightly RO/RBF, Friday/Saturday, special periods, missing rates and no breakfast double-charge');

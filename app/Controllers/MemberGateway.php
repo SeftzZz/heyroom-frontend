@@ -37,7 +37,7 @@ class MemberGateway extends BaseController
                 $data['csrf']=$csrf;
                 if(!empty($data['user']['id']))foreach($data['bookings']??[] as $booking){
                     $record=(new \App\Libraries\PaymentStore())->transact($booking['id'],fn(&$r)=>$r);
-                    if($record&&$record['userId']===$data['user']['id'])$data['payments'][]=['id'=>$record['reference'],'bookingId'=>$booking['id'],'provider'=>'iPaymu','reference'=>$record['reference'],'amount'=>$record['amount'],'status'=>($record['mode']==='sandbox'?'sandbox-':'').$record['status'],'recordedAt'=>$record['verifiedAt']??$record['createdAt']];
+                    if($record&&$record['userId']===$data['user']['id']&&!array_filter($data['payments']??[],static fn($p)=>($p['bookingId']??'')===$record['bookingId']&&($p['reference']??'')===$record['reference']))$data['payments'][]=['id'=>$record['reference'],'bookingId'=>$booking['id'],'provider'=>'iPaymu','reference'=>$record['reference'],'amount'=>$record['amount'],'status'=>($record['mode']==='sandbox'?'sandbox-':'').$record['status'],'recordedAt'=>$record['verifiedAt']??$record['createdAt']];
                 }
             }
             return $this->response->setStatusCode($status)->setJSON($data);
@@ -45,4 +45,5 @@ class MemberGateway extends BaseController
         catch(\Throwable $e){return $this->response->setStatusCode(503)->setJSON(['error'=>'service-unavailable']);}
     }
 }
+
 

@@ -42,6 +42,12 @@ class PublishedContent
             }
             $modules=$this->normalizeAssets($modules,$base);
             $modules['hotels']=$this->catalog($modules['hotels']??[]);
+            if((function_exists('env')&&filter_var(env('reportsApi.enabled',false),FILTER_VALIDATE_BOOLEAN))||array_filter($modules['hotels'],static fn($h)=>!empty($h['reportManaged']))){
+                $demo=json_decode(file_get_contents(APPPATH.'Data/hotels.json'),true,64,JSON_THROW_ON_ERROR);
+                foreach($modules['hotels'] as $i=>&$h){$visual=$demo[$i%count($demo)];$h['image']=$visual['image'];$h['gallery']=array_values(array_unique(array_merge([$visual['image']],$visual['gallery']??[])));
+                    foreach($h['roomTypes'] as $n=>&$room){$photo=$visual['roomTypes'][$n%count($visual['roomTypes'])];$room['image']=$photo['image'];$room['gallery']=[$photo['image']];}unset($room);
+                }unset($h);$modules['hero-slides']=json_decode(file_get_contents(APPPATH.'Data/hero-slides.json'),true,32,JSON_THROW_ON_ERROR);
+            }
             $modules=array_replace($this->defaults(),$modules);
             $data=['modules'=>$modules,'revisions'=>$value['revisions']??[]];
             if($config->cacheSeconds>0) {$cache->save($key,$data,$config->cacheSeconds);}
@@ -86,6 +92,7 @@ class PublishedContent
         return $hotels;
     }
 }
+
 
 
 
