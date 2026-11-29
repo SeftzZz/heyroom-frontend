@@ -12,6 +12,7 @@ function cleanHref(value){
 }
 function limit(h,r,start,end){
  if(h.active===false||r.active===false)return 0;
+ if(h.reportManaged&&start&&end&&!window.ReportRates?.quote(h,r,start,end))return 0;
  const s=get('booking-settings',{});let max=Math.min(Number(s.maximumRoomsPerType)||5,Number.isFinite(r.inventory)?r.inventory:0);
  for(const row of get('availability',[])){
   if(String(row.hotelId)!==String(h.id)||String(row.roomTypeId)!==String(r.id))continue;
@@ -37,7 +38,7 @@ function safeHTML(value){
 const copy=(scope,fallback)=>{const data=get('translations',{})[scope];if(!data)return fallback;return Object.fromEntries(['id','en'].map(l=>[l,{...(fallback[l]||{}),...(data[l]||{})}]));};
 const textKey=(scope,key,a,b,l)=>{const row=get('translations',{}).controls?.[scope]?.find(r=>r.key===key);return row?.[l]??(l==='id'?a:b);};
 const data=key=>Object.prototype.hasOwnProperty.call(modules,key)?Promise.resolve(modules[key]):fetch('data/'+encodeURIComponent(key)+'.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('content-unavailable');return r.json()});
-window.HeyCMS={data,get,copy,textKey,cleanHref,limit,promoAllowed,safeHTML,available:(h,a,b)=>h.roomTypes?.some(r=>limit(h,r,a,b)>0)};
+window.HeyCMS={data,get,copy,textKey,cleanHref,limit,promoAllowed,safeHTML,available:(h,a,b)=>h.reportManaged||h.roomTypes?.some(r=>limit(h,r,a,b)>0)};
 function html(node,value){const safe=safeHTML(value);if(node&&node.innerHTML!==safe)node.innerHTML=safe;}
 function text(node,value){if(node&&node.textContent!==String(value??''))node.textContent=String(value??'');}
 function meta(name,value,property=false){if(!value)return;let node=document.head.querySelector('meta['+(property?'property':'name')+'="'+name+'"]');if(!node){node=document.createElement('meta');node.setAttribute(property?'property':'name',name);document.head.append(node);}if(node.content!==value)node.content=value;}
@@ -127,6 +128,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  let scheduled=false;new MutationObserver(()=>{if(!scheduled){scheduled=true;requestAnimationFrame(()=>{scheduled=false;apply()});}}).observe(document.body,{childList:true,subtree:true});
 });
 })();
+
 
 
 

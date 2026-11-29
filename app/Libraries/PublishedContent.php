@@ -11,7 +11,8 @@ class PublishedContent
         if(!in_array($parts['scheme']??'', ['http','https'],true)||isset($parts['user'])||isset($parts['pass'])||isset($parts['query'])||isset($parts['fragment'])) {
             return ['modules'=>$this->defaults(),'source'=>'unavailable'];
         }
-        $key='heyroom_content_backend_v2_'.sha1($base);
+        $integrated=function_exists('env')&&filter_var(env('reportsApi.enabled',false),FILTER_VALIDATE_BOOLEAN);
+        $key='heyroom_content_backend_v3_'.($integrated?'report_':'cms_').sha1($base);
         $cache=cache();
         $cached=$cache->get($key);
         if(is_array($cached)) {return ['source'=>'cache']+$cached;}
@@ -41,13 +42,21 @@ class PublishedContent
                 if(is_string($old)&&isset($notices[$old]))$modules['translations']['homepage'][$language]['demo']=$notices[$old];
             }
             $modules=$this->normalizeAssets($modules,$base);
-            $modules['hotels']=$this->catalog($modules['hotels']??[]);
+            $modules['hotels']=$this->catalog($modules['hotels']??[]);if($integrated)$modules['hotels']=array_values(array_filter($modules['hotels'],static fn($h)=>!empty($h['reportManaged'])));
+            if((function_exists('env')&&filter_var(env('reportsApi.enabled',false),FILTER_VALIDATE_BOOLEAN))||array_filter($modules['hotels'],static fn($h)=>!empty($h['reportManaged']))){
+                $demo=json_decode(file_get_contents(APPPATH.'Data/hotels.json'),true,64,JSON_THROW_ON_ERROR);
+                foreach($modules['hotels'] as $i=>&$h){$visual=$demo[$i%count($demo)];$h['image']=$visual['image'];$h['gallery']=array_values(array_unique(array_merge([$visual['image']],$visual['gallery']??[])));
+                    foreach($h['roomTypes'] as $n=>&$room){$photo=$visual['roomTypes'][$n%count($visual['roomTypes'])];$room['image']=$photo['image'];$room['gallery']=[$photo['image']];}unset($room);
+                }unset($h);$visualSlides=json_decode(file_get_contents(APPPATH.'Data/hero-slides.json'),true,32,JSON_THROW_ON_ERROR);
+                if(empty($modules['hero-slides']['slides']))$modules['hero-slides']=$visualSlides;else foreach($modules['hero-slides']['slides'] as $i=>&$slide)$slide['image']=$visualSlides['slides'][$i%count($visualSlides['slides'])]['image'];unset($slide);
+            }
             $modules=array_replace($this->defaults(),$modules);
             $data=['modules'=>$modules,'revisions'=>$value['revisions']??[]];
             if($config->cacheSeconds>0) {$cache->save($key,$data,$config->cacheSeconds);}
             $cache->save($key.'_last',$data,2592000);
             return ['source'=>'live']+$data;
         }catch(\Throwable $e) {
+            if($integrated)return ['modules'=>$this->defaults(),'source'=>'unavailable'];
             $last=$cache->get($key.'_last');
             return is_array($last)?['source'=>'stale']+$last:['modules'=>$this->defaults(),'source'=>'unavailable'];
         }
@@ -86,6 +95,7 @@ class PublishedContent
         return $hotels;
     }
 }
+
 
 
 

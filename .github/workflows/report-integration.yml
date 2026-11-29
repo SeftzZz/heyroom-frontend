@@ -1,0 +1,16 @@
+name: Report booking integration
+on: [push, pull_request]
+jobs:
+  pricing:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+      - run: node tests/report-rates.cjs
+      - run: node --check public/booking.js
+      - run: node --check public/app.js
+      - run: php tests/report-payments.php
+      - run: php tests/ipaymu-controller.php
