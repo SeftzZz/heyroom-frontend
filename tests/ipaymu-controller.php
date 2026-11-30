@@ -23,7 +23,7 @@ class TestTransport {function post($url,$options){
  if(str_ends_with($url,'/balance')){$r->json=['Status'=>200,'Data'=>['Va'=>'123456789']];return $r;}
  $data=json_decode($options['body'],true);
  if(str_ends_with($url,'/payment')){$paymentCalls++;$notifyUrl=$data['notifyUrl'];if($providerAuthFailure)throw new \RuntimeException('ipaymu-api-401');if($providerFailure)throw new \RuntimeException('timeout');$r->json=['Status'=>200,'Data'=>['SessionID'=>'provider-session','Url'=>($GLOBALS['testInvalidUrl']??false)?'https://untrusted.example/checkout':'https://sandbox.ipaymu.com/payment/provider-session']];}
- else{$transactionCalls++;$record=(new \App\Libraries\PaymentStore())->transact('HR-TEST',fn(&$r)=>$r);$r->json=['Status'=>200,'Data'=>['TransactionId'=>1234,'SessionId'=>'provider-session','ReferenceId'=>$record['reference'],'Amount'=>150000,'Status'=>1]];}
+ else{$transactionCalls++;$record=(new \App\Libraries\PaymentStore())->transact('HR-TEST',fn(&$r)=>$r);$r->json=['Status'=>200,'Data'=>array_replace(['TransactionId'=>1234,'SessionId'=>'provider-session','ReferenceId'=>$record['reference'],'Amount'=>150000,'Status'=>1],$GLOBALS['verificationOverride']??[])];}
  return $r;
 }}
 function service($name){return new TestTransport();}
@@ -44,7 +44,10 @@ try{
  $parts=explode('/',$notifyUrl);$token=end($parts);$payload=['trx_id'=>1234,'status_code'=>1,'sid'=>'provider-session','reference_id'=>$record['reference'],'amount'=>'150000'];ksort($payload,SORT_STRING);
  $c=controller();$c->request->headers=['Content-Type'=>'application/json','X-Signature'=>str_repeat('0',64)];$c->request->body=json_encode($payload);check($c->notify('HR-TEST',$token)->status===401,'Reject forged notification');check($transactionCalls===0,'No verification for invalid callback');
  $c->request->headers['X-Signature']=hash_hmac('sha256',json_encode($payload),'123456789');check($c->notify('HR-TEST','wrong-token')->status===401,'Reject wrong callback token');
- $c->response=new TestResponse();check($c->notify('HR-TEST',$token)->status===200,'Accept verified notification');
+ $GLOBALS['verificationOverride']=['SubTotal'=>149999,'Amount'=>152160,'Status'=>7,'PaidStatus'=>'paid'];$c->response=new TestResponse();check($c->notify('HR-TEST',$token)->status===503,'Mismatched principal cannot mark payment paid');
+ check((new \App\Libraries\PaymentStore())->transact('HR-TEST',fn(&$r)=>$r)['status']==='pending','Mismatch leaves pending payment unchanged');
+ $GLOBALS['verificationOverride']=['SubTotal'=>150000,'Amount'=>152160,'Fee'=>3000,'Status'=>7,'PaidStatus'=>'paid'];
+ $c->response=new TestResponse();check($c->notify('HR-TEST',$token)->status===200,'Accept independently verified fee-inclusive paid escrow notification');
  check((new \App\Libraries\PaymentStore())->transact('HR-TEST',fn(&$r)=>$r)['status']==='paid','Persist verified payment');
  $c->response=new TestResponse();check($c->notify('HR-TEST',$token)->status===200,'Replay acknowledged');check($paymentCalls===1,'Replay never charges again');
  controller()->start('HR-TEST');check($paymentCalls===1,'Already paid cannot create another charge');

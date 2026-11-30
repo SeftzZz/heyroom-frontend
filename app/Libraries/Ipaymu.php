@@ -83,9 +83,20 @@ class Ipaymu
     {
         if(!preg_match('/^[0-9]{1,30}$/',$transactionId))throw new \RuntimeException('invalid-transaction');
         $d=$this->request('transaction',['transactionId'=>$transactionId]);
-        if((string)($d['TransactionId']??'')!==$transactionId||(string)($d['SessionId']??'')!==$record['sessionId']||(string)($d['ReferenceId']??'')!==$record['reference']||!is_numeric($d['Amount']??null)||(float)$d['Amount']!==(float)$record['amount'])throw new \RuntimeException('payment-mismatch');
+        if((string)($d['TransactionId']??'')!==$transactionId||(string)($d['SessionId']??'')!==$record['sessionId']||(string)($d['ReferenceId']??'')!==$record['reference'])throw new \RuntimeException('payment-mismatch');
+        // SubTotal is the order value; Amount can include provider/buyer fees.
+        // An explicitly present invalid SubTotal must never fall back to Amount.
+        $principal=array_key_exists('SubTotal',$d)?$d['SubTotal']:($d['Amount']??null);
+        $validMoney=static fn($v)=>is_numeric($v)&&is_finite((float)$v)&&(float)$v>0;
+        if(!$validMoney($record['amount']??null)||!$validMoney($principal)||(float)$principal!==(float)$record['amount']||!$validMoney($d['Amount']??null)||(float)$d['Amount']<(float)$principal)throw new \RuntimeException('payment-mismatch');
         $status=(int)($d['Status']??999);
-        $next=in_array($status,[1,6],true)?'paid':match($status){3=>'refunded',2=>'cancelled',4,5=>'failed',-2=>'expired',default=>'pending'};
+        $paidStatus=is_string($d['PaidStatus']??null)?strtolower(trim($d['PaidStatus'])):'';
+        // Escrow is paid by the buyer but has not been released to the merchant.
+        $next=(in_array($status,[1,6],true)||($status===7&&$paidStatus==='paid'))?'paid':match($status){3=>'refunded',2=>'cancelled',4,5=>'failed',-2=>'expired',default=>'pending'};
+        // Preserve the booking principal for downstream reconciliation; audit fees separately.
+        $record['providerStatus']=$status;$record['providerPaidStatus']=$paidStatus;
+        $record['providerSubTotal']=$principal;$record['providerAmount']=$d['Amount'];
+        if(is_numeric($d['Fee']??null)&&is_finite((float)$d['Fee'])&&(float)$d['Fee']>=0)$record['providerFee']=$d['Fee'];
         // Delayed pending/failure notifications must never undo a verified payment.
         if(($record['status']??'')==='refunded'||(($record['status']??'')==='paid'&&$next!=='refunded'))$next=$record['status'];
         $record['status']=$next;$record['transactionId']=$transactionId;$record['verifiedAt']=gmdate('c');return $record;
