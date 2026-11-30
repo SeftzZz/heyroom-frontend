@@ -14,8 +14,8 @@ $memory->rows['heyroom_content_'.sha1($settings->baseURL).'_last']=['modules'=>[
 $missing=$adapter->snapshot();check($missing['source']==='unavailable'&&$missing['modules']['hotels']===[],'No fixtures or legacy cache on cold failure');
 $http->status=200;$http->payload=['modules'=>['hotels'=>[
  ['id'=>100001,'name'=>'The Sahira Hotel Bogor','active'=>true,'city'=>'Kota Bogor','province'=>'Jawa Barat','latitude'=>-6.5749112,'longitude'=>106.7999397,'image'=>'uploads/hotel.jpg','gallery'=>['/uploads/gallery.jpg'],'roomTypes'=>[['id'=>'real','active'=>true,'price'=>450000,'inventory'=>2,'image'=>'/uploads/room.jpg'],['id'=>'hidden','active'=>false]]],
- ['id'=>100008,'active'=>false,'name'=>'Draft hotel'],['id'=>9,'active'=>true,'isDemo'=>true]],'site-settings'=>['notice'=>['id'=>'Hotel, harga, dan promo merupakan data contoh.']],'members'=>[['email'=>'PRIVATE']],'promos'=>[]],'revisions'=>['hotels'=>8]];
-$live=$adapter->snapshot();check(!str_contains($live['modules']['site-settings']['notice']['id'],'contoh'),'Retire legacy seed notice');$hotel=$live['modules']['hotels'][0];
+ ['id'=>100008,'active'=>false,'name'=>'Draft hotel'],['id'=>9,'active'=>true,'isDemo'=>true]],'site-settings'=>['notice'=>['id'=>'Hotel, harga, dan promo merupakan data contoh.']],'members'=>[['email'=>'PRIVATE']],'promos'=>[['code'=>'BG','backgroundImage'=>'media/background.webp','showInPopup'=>true]]],'revisions'=>['hotels'=>8]];
+$live=$adapter->snapshot();check($live['modules']['promos'][0]['backgroundImage']==='https://partnership.heyroom.id/media/background.webp'&&$live['modules']['promos'][0]['showInPopup']===true,'Published promo background resolves to backend media origin');check(!str_contains($live['modules']['site-settings']['notice']['id'],'contoh'),'Retire legacy seed notice');$hotel=$live['modules']['hotels'][0];
 check($live['source']==='live'&&count($live['modules']['hotels'])===1,'Only active published operational hotels');
 check($hotel['city']==='Kota Bogor'&&$hotel['latitude']===-6.5749112,'Real location unchanged');
 check($hotel['image']==='https://partnership.heyroom.id/uploads/hotel.jpg'&&$hotel['roomTypes'][0]['image']==='https://partnership.heyroom.id/uploads/room.jpg','Backend media origin');
@@ -26,3 +26,4 @@ $http->status=200;$http->payload=['modules'=>[]];$removed=$adapter->snapshot();c
 $http->status=503;check($adapter->snapshot()['modules']['hotels']===[],'Empty publication remains empty during outage');
 $settings->baseURL='file:///etc/';check($adapter->snapshot()['source']==='unavailable','Reject non-HTTP backend URL');
 echo "PASS published backend content, inactive/demo filtering, media origin, draft/private isolation, cold failure and stale cache migration\n";
+

@@ -12,7 +12,7 @@ class PublishedContent
             return ['modules'=>$this->defaults(),'source'=>'unavailable'];
         }
         $integrated=function_exists('env')&&filter_var(env('reportsApi.enabled',false),FILTER_VALIDATE_BOOLEAN);
-        $key='heyroom_content_backend_v3_'.($integrated?'report_':'cms_').sha1($base);
+        $key='heyroom_content_backend_v4_'.($integrated?'report_':'cms_').sha1($base);
         $cache=cache();
         $cached=$cache->get($key);
         if(is_array($cached)) {return ['source'=>'cache']+$cached;}
@@ -74,7 +74,7 @@ class PublishedContent
             if(is_array($entry)){
                 if($key==='gallery')$entry=array_map(fn($v)=>is_string($v)?$this->asset($v,$base):$v,$entry);
                 $entry=$this->normalizeAssets($entry,$base);
-            }elseif(is_string($entry)&&in_array($key,['image','logo','favicon','ogImage','aboutImage','businessIllustration'],true))$entry=$this->asset($entry,$base);
+            }elseif(is_string($entry)&&in_array($key,['image','backgroundImage','logo','favicon','ogImage','aboutImage','businessIllustration'],true))$entry=$this->asset($entry,$base);
         }
         unset($entry);return $value;
     }
@@ -95,6 +95,7 @@ class PublishedContent
         return $hotels;
     }
 }
+
 
 
 
