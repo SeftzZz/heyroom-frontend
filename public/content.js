@@ -10,6 +10,10 @@ function cleanHref(value){
  if(u.origin===location.origin){u.pathname=u.pathname.replace(/\/(booking|login|register|member|partners)\.html$/,'/$1').replace(/\/index\.html$/,'/');return u.href;}
  return u.href;}catch{return '#';}
 }
+function navigationVisible(item){
+ if(item.active===false)return false;
+ try{const url=new URL(String(item.href),location.href);return !(url.origin===location.origin&&url.hash.toLowerCase()==='#destinations');}catch{return true;}
+}
 function limit(h,r,start,end){
  if(h.active===false||r.active===false)return 0;
  if(h.reportManaged&&start&&end&&!window.ReportRates?.quote(h,r,start,end))return 0;
@@ -62,13 +66,13 @@ function apply(){
  if(s.seo?.ogImage)meta('og:image',cleanHref(s.seo.ogImage),true);
  const nav=document.getElementById('nav'),stamp=JSON.stringify([navigation,lang()]);
  if(nav&&navigation&&navStamp!==stamp){
-  nav.replaceChildren(...navigation.header.filter(n=>n.active!==false).map(n=>{const a=document.createElement('a');a.textContent=localized(n.label);a.href=cleanHref(n.href);return a;}));navStamp=stamp;
+  nav.replaceChildren(...navigation.header.filter(navigationVisible).map(n=>{const a=document.createElement('a');a.textContent=localized(n.label);a.href=cleanHref(n.href);return a;}));navStamp=stamp;
  }
  const footer=document.querySelector('.footer-grid');
  if(footer&&navigation&&footerStamp!==stamp){
   footer.querySelectorAll('[data-cms-footer]').forEach(n=>n.remove());
   const old=[...footer.children];if(old[1])old[1].hidden=true;if(old[2])old[2].hidden=true;
-  navigation.footer.forEach(group=>{const column=document.createElement('div');column.dataset.cmsFooter='true';const title=document.createElement('strong');title.textContent=localized(group.title);column.append(title);group.links.filter(n=>n.active!==false).forEach(n=>{const a=document.createElement('a');a.textContent=localized(n.label);a.href=cleanHref(n.href);column.append(a);});footer.insertBefore(column,footer.lastElementChild);});footerStamp=stamp;
+  navigation.footer.forEach(group=>{const column=document.createElement('div');column.dataset.cmsFooter='true';const title=document.createElement('strong');title.textContent=localized(group.title);column.append(title);group.links.filter(navigationVisible).forEach(n=>{const a=document.createElement('a');a.textContent=localized(n.label);a.href=cleanHref(n.href);column.append(a);});footer.insertBefore(column,footer.lastElementChild);});footerStamp=stamp;
  }
  html(document.querySelector('[data-i18n="footerDesc"]'),s.footer?.tagline?localized(s.footer.tagline):document.querySelector('[data-i18n="footerDesc"]')?.innerHTML);
  if(s.notice)text(document.querySelector('[data-i18n="demo"]'),localized(s.notice));
