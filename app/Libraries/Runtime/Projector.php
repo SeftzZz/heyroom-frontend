@@ -20,6 +20,10 @@ final class Projector
                 $table=['hotels'=>'runtime_hotels','members'=>'runtime_members','member-bookings'=>'runtime_bookings','promos'=>'runtime_promos','payments'=>'runtime_payments','property-applications'=>'runtime_properties','loyalty'=>'runtime_loyalty'][$key]??null;if($table)$row($table,$i,$record,$section,$i);
                 foreach(($key==='hotels'?($record['roomTypes']??[]):($key==='member-bookings'?($record['rooms']??[]):[])) as $n=>$room)$row($key==='hotels'?'runtime_room_types':'runtime_booking_rooms',$i.':'.$n,$room,$section,$n,['hotel_id'=>(string)($record['hotelId']??$record['id']??''),'booking_id'=>$key==='member-bookings'?(string)$record['id']:null]);
             }}
+            if($key==='hotels')foreach($value['websiteContent']??[] as $hotelId=>$entry){
+                if(isset($entry['draft']))$row('runtime_cms_records','website:'.$hotelId,$entry['draft'],'website-draft',0,['hotel_id'=>(string)$hotelId]);
+                if(isset($entry['published']['data']))$row('runtime_cms_records','website:'.$hotelId,$entry['published']['data'],'website-live',0,['hotel_id'=>(string)$hotelId]);
+            }
         }elseif($ns==='backend.admins'){foreach($value as $i=>$a)$row('runtime_admins',$i,$a,'current',$i);}
         elseif($ns==='backend.member-auth'){foreach($value['users']??[] as $id=>$a)$row('runtime_credentials',$id,$a,'current',0,['member_id'=>(string)$id]);foreach($value['tokens']??[] as $id=>$a)$row('runtime_tokens',$id,$a,'current',0,['member_id'=>(string)($a['id']??'')]);}
         elseif($ns==='backend.media')$row('runtime_media',$key,$value,'current');
