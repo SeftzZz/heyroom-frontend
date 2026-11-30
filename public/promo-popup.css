@@ -1,0 +1,13 @@
+.promo.has-promo-background{background-size:cover;background-position:center;background-repeat:no-repeat}
+.promo-popup{border:0;padding:0;background:transparent;color:var(--ink,#172d47);width:min(calc(100vw - 32px),calc(var(--promo-card-width,520px) + 40px));max-width:none;max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;border-radius:14px}
+.promo-popup::backdrop{background:rgba(6,29,58,.65)}
+.promo-popup-panel{padding:20px;background:var(--surface,#fff);border-radius:14px;box-shadow:0 24px 80px #0003}
+.promo-popup-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}
+.promo-popup-heading h2{font-size:20px;margin:0}.promo-popup button{cursor:pointer}.promo-popup-close{width:36px;height:36px;flex-shrink:0;border:0;border-radius:50%;background:#edf1f6;color:#082d59;font-size:24px}
+.promo-popup-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}.promo-popup-track::-webkit-scrollbar{display:none}
+.promo-popup-track>.promo{flex:0 0 100%;width:100%;min-width:0;box-sizing:border-box;scroll-snap-align:start;overflow-wrap:anywhere}
+.promo-popup-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px}.promo-popup-controls[hidden]{display:none}.promo-popup-controls>button{border:1px solid #dce3ec;background:#fff;border-radius:8px;min-width:38px;min-height:38px;color:#082d59}.promo-popup-controls button:disabled{opacity:.35;cursor:default}
+.promo-popup-dots{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.promo-popup-dots button{border:0;border-radius:50%;width:10px;height:10px;padding:0;background:#c9d2dd}.promo-popup-dots button[aria-current=true]{background:#082d59}
+.promo-popup-status{font-size:12px;min-height:18px;margin:12px 0 0;overflow-wrap:anywhere}.promo-popup-open{background:transparent;border:1px solid currentColor;border-radius:7px;padding:10px 14px;color:inherit;align-self:center;white-space:nowrap;cursor:pointer}.promo-popup button:focus-visible{outline:3px solid #c29a47;outline-offset:2px}
+@media(max-width:600px){.promo-popup-panel{padding:14px}.promo-popup{width:calc(100vw - 24px)}.promo-popup-heading h2{font-size:18px}.promo-popup-open{white-space:normal}.promo-popup-track>.promo{padding:34px}}
+@media(prefers-reduced-motion:reduce){.promo-popup-track{scroll-behavior:auto}}

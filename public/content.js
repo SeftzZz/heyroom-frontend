@@ -114,7 +114,7 @@ function apply(){
   if(entries.length&&!links){links=document.createElement('nav');links.dataset.informationLinks='true';links.className='information-links';links.setAttribute('aria-label','HeyRoom');footerNode.append(links);}
   if(links&&links.dataset.signature!==key){links.replaceChildren(...entries.map(([path,label])=>{const a=document.createElement('a');a.href='/'+path;a.textContent=label;return a;}));links.dataset.signature=key;}
  }
- document.querySelectorAll('.promo[data-code-theme]').forEach(node=>{const p=get('promos',[]).find(p=>p.code===node.dataset.codeTheme);if(p){if(/^#[a-f0-9]{6}$/i.test(p.backgroundColor||''))node.style.background=p.backgroundColor;if(/^#[a-f0-9]{6}$/i.test(p.textColor||''))node.style.color=p.textColor;}});
+ document.querySelectorAll('.promo[data-code-theme]').forEach(node=>{const p=get('promos',[]).find(p=>p.code===node.dataset.codeTheme);if(p){if(/^#[a-f0-9]{6}$/i.test(p.backgroundColor||''))node.style.background=p.backgroundColor;if(/^#[a-f0-9]{6}$/i.test(p.textColor||''))node.style.color=p.textColor;window.HeyPromos?.decorate(node,p);}});
 }
 window.HeyCMS.apply=apply;
 document.addEventListener('DOMContentLoaded',()=>{
@@ -128,6 +128,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  let scheduled=false;new MutationObserver(()=>{if(!scheduled){scheduled=true;requestAnimationFrame(()=>{scheduled=false;apply()});}}).observe(document.body,{childList:true,subtree:true});
 });
 })();
+
 
 
 
