@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 const modules=window.HeyContent||{},get=(key,fallback=null)=>Object.prototype.hasOwnProperty.call(modules,key)?modules[key]:fallback;
-const lang=()=>localStorage.getItem('heyroom-lang')==='en'?'en':'id',localized=v=>typeof v==='string'?v:(v?.[lang()]??v?.id??'');
+const lang=()=>localStorage.getItem('heyroom-lang')==='en'?'en':'id',localized=v=>String(typeof v==='string'?v:(v?.[lang()]??v?.id??'')).replaceAll('hey!Room','Hey!Room');
 const settings=get('site-settings',{});
 if(!localStorage.getItem('heyroom-lang')&&settings.defaultLanguage)localStorage.setItem('heyroom-lang',settings.defaultLanguage);
 if(!localStorage.getItem('heyroom-theme')&&settings.theme)localStorage.setItem('heyroom-theme',settings.theme);
@@ -28,7 +28,7 @@ function promoAllowed(p,hotel,nights,subtotal){
  (!p.hotelIds?.length||p.hotelIds.map(String).includes(String(hotel?.id)));
 }
 function safeHTML(value){
- const template=document.createElement('template');template.innerHTML=String(value??'');
+ const template=document.createElement('template');template.innerHTML=String(value??'').replaceAll('hey!Room','Hey!Room');
  const allowed=new Set(['BR','EM','STRONG','B','SPAN','P','UL','OL','LI']);
  for(const node of [...template.content.querySelectorAll('*')]){
   if(!allowed.has(node.tagName)){node.replaceWith(document.createTextNode(node.textContent));continue;}
@@ -45,7 +45,7 @@ function meta(name,value,property=false){if(!value)return;let node=document.head
 let navStamp='',footerStamp='';
 function apply(){
  const s={...get('site-settings',{}),contact:get('contact-content')?.active===true?get('contact-content'):get('site-settings',{}).contact},navigation=get('navigation'),pages=get('pages',{}),home=document.getElementById('searchForm');
- for(const img of document.querySelectorAll('.brand img')){if(s.brand?.logo){const src=new URL(s.brand.logo,window.HeyBaseUrl||location.origin+'/').href;if(img.src!==src)img.src=src;}if(s.brand?.name)img.alt=s.brand.name;}
+ for(const img of document.querySelectorAll('.brand img')){if(s.brand?.logo){const src=new URL(s.brand.logo,window.HeyBaseUrl||location.origin+'/').href;if(img.src!==src)img.src=src;}if(s.brand?.name)img.alt=localized(s.brand.name);}
  if(s.brand?.primaryColor&&/^#[a-f0-9]{6}$/i.test(s.brand.primaryColor)){
   document.documentElement.style.setProperty('--navy',s.brand.primaryColor);
   document.documentElement.style.setProperty('--primary',s.brand.primaryColor);
