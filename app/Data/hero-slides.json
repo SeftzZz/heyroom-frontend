@@ -19,7 +19,7 @@
       "eyebrow": {"id": "PENAWARAN PILIHAN", "en": "SPECIAL OFFERS"},
       "title": {"id": "Waktunya mengambil jeda.", "en": "Time for a little escape."},
       "emphasis": {"id": "Dengan penawaran istimewa.", "en": "With something special."},
-      "description": {"id": "Temukan contoh promo dan kode kupon untuk merencanakan perjalanan berikutnya bersama hey!Room.", "en": "Discover sample offers and coupon codes for your next hey!Room getaway."},
+      "description": {"id": "Temukan contoh promo dan kode kupon untuk merencanakan perjalanan berikutnya bersama Hey!Room.", "en": "Discover sample offers and coupon codes for your next Hey!Room getaway."},
       "button": {"label": {"id": "Lihat penawaran", "en": "Explore offers"}, "href": "#promos"},
       "caption": {"id": "PROMO & INSPIRASI MENGINAP", "en": "OFFERS & STAY INSPIRATION"}
     },
@@ -30,7 +30,7 @@
       "eyebrow": {"id": "UNTUK PEMILIK HOTEL", "en": "FOR HOTEL OWNERS"},
       "title": {"id": "Aset yang pulih.", "en": "Recovering assets."},
       "emphasis": {"id": "Bisnis yang bertumbuh.", "en": "Growing businesses."},
-      "description": {"id": "Kenali pendekatan operator, virtual hotel operator, dan recovery hotel bersama hey!Room.", "en": "Explore hotel operations, virtual hotel management, and hotel recovery with hey!Room."},
+      "description": {"id": "Kenali pendekatan operator, virtual hotel operator, dan recovery hotel bersama Hey!Room.", "en": "Explore hotel operations, virtual hotel management, and hotel recovery with Hey!Room."},
       "button": {"label": {"id": "Kenali kemitraan", "en": "Explore partnerships"}, "href": "#business"},
       "caption": {"id": "HEY!ROOM · HOTEL PARTNERSHIP", "en": "HEY!ROOM · HOTEL PARTNERSHIP"}
     }

@@ -37,6 +37,6 @@
 </section>
 <?php endforeach; ?>
 </main>
-<footer class="member-footer">© <?= date('Y') ?> hey!Room</footer>
+<footer class="member-footer">© <?= date('Y') ?> Hey!Room</footer>
 <?= $this->endSection() ?>
 
