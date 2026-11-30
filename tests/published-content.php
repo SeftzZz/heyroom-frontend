@@ -1,5 +1,6 @@
 <?php
 // Exercise the production adapter without a running remote API.
+define('APPPATH',__DIR__.'/../app/');
 require __DIR__.'/../app/Libraries/PublishedContent.php';
 $settings=(object)['baseURL'=>'https://partnership.heyroom.id/','cacheSeconds'=>0,'timeoutSeconds'=>3];
 $memory=new class {public array $rows=[];function get($key){return $this->rows[$key]??null;}function save($key,$value,$ttl){$this->rows[$key]=$value;}};
@@ -24,6 +25,9 @@ check(!isset($live['modules']['members'])&&$live['revisions']['hotels']===8,'Pub
 $http->status=503;check($adapter->snapshot()['modules']['hotels']===$live['modules']['hotels'],'Last verified backend content during outage');
 $http->status=200;$http->payload=['modules'=>[]];$removed=$adapter->snapshot();check($removed['modules']['hotels']===[]&&$removed['modules']['hero-slides']['slides']===[],'Unpublished content does not resurrect old records');
 $http->status=503;check($adapter->snapshot()['modules']['hotels']===[],'Empty publication remains empty during outage');
+$http->status=200;$memory->rows=[];
+$http->payload=['modules'=>['hotels'=>[['id'=>1,'name'=>'Report hotel','reportManaged'=>true,'active'=>true,'image'=>'/media/custom.webp','gallery'=>['/media/gallery.webp'],'city'=>'Kuala Lumpur','latitude'=>3.1,'amenities'=>['id'=>['Pool']],'roomTypes'=>[['id'=>'r1','name'=>'Twin','image'=>'/media/twin.webp','gallery'=>['/media/twin2.webp'],'price'=>300000,'periods'=>[['weekend_ro'=>350000]]],['id'=>'r2','name'=>'No photo'],['id'=>'r3','name'=>'Gallery only','image'=>'','gallery'=>['/media/only.webp']]]]]]];
+$custom=$adapter->snapshot()['modules']['hotels'][0];check($custom['image']==='https://partnership.heyroom.id/media/custom.webp'&&count($custom['gallery'])===2,'Custom published hotel photos override demo');check($custom['roomTypes'][0]['image']==='https://partnership.heyroom.id/media/twin.webp'&&count($custom['roomTypes'][0]['gallery'])===2,'Custom room photos override demo');check($custom['roomTypes'][1]['image']!==''&&$custom['roomTypes'][2]['image']==='https://partnership.heyroom.id/media/only.webp','Missing photos use demo; gallery-only uses first photo');check($custom['city']==='Kuala Lumpur'&&$custom['amenities']['id']===['Pool']&&$custom['roomTypes'][0]['price']===300000&&$custom['roomTypes'][0]['periods'][0]['weekend_ro']===350000,'Location, facilities and authoritative rates unchanged');
 $settings->baseURL='file:///etc/';check($adapter->snapshot()['source']==='unavailable','Reject non-HTTP backend URL');
 echo "PASS published backend content, inactive/demo filtering, media origin, draft/private isolation, cold failure and stale cache migration\n";
 
