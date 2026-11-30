@@ -31,6 +31,9 @@ foreach(['Ipaymu','PaymentStore','MemberSnapshot'] as $file)require __DIR__.'/..
 function controller(){ $c=new \App\Controllers\Payments();$c->request=new TestRequest();$c->response=new TestResponse();return $c;}
 function check($v,$m){if(!$v)throw new \RuntimeException($m);}
 try{
+ $settings['heyroom.storage']='mysql';$settings['heyroom.storageConnectionFile']=WRITEPATH.'missing-private.json';$c=controller();$c->start('HR-TEST');check($paymentCalls===0,'SQL unavailable never falls back to JSON or calls provider');unset($settings['heyroom.storage'],$settings['heyroom.storageConnectionFile']);
+ if(in_array('--sql',$argv??[],true)){require_once __DIR__.'/../app/Libraries/Runtime/Store.php';$dsn=getenv('RUNTIME_TEST_FRONTEND_DSN');$runtimeDb=new \PDO($dsn?:'sqlite::memory:',getenv('RUNTIME_TEST_USER')?:null,getenv('RUNTIME_TEST_PASSWORD')?:null);if($dsn){$database=$runtimeDb->query('SELECT DATABASE()')->fetchColumn();check(is_string($database)&&preg_match('/^heyroom_test_[a-z0-9_]+$/D',$database),'Guard disposable MySQL target');check($runtimeDb->query('SHOW TABLES')->fetchColumn()===false,'SQL test target must be empty');}\App\Libraries\Runtime\Schema::create($runtimeDb,'frontend');$runtimeStore=new \App\Libraries\Runtime\Store($runtimeDb,'frontend');$property=new \ReflectionProperty(\App\Libraries\RuntimeStorage::class,'store');$property->setValue(null,$runtimeStore);$settings['heyroom.storage']='mysql';}
+
  $c=controller();$c->request->post['payment_csrf']='bad';check($c->start('HR-TEST')->status===403,'CSRF rejected');check($paymentCalls===0,'No provider call before CSRF');
  $c=controller();$c->request->headers['Origin']='https://evil.test';check($c->start('HR-TEST')->status===403,'cross-origin rejected');
  $settings['ipaymu.mode']='production';$snapshot['bookings'][0]['status']='pending';check(\App\Libraries\PaymentStore::eligible($snapshot['bookings'][0],[]),'Production pending booking may use checkout');$snapshot['bookings'][0]['status']='confirmed';$settings['ipaymu.mode']='sandbox';
@@ -62,8 +65,9 @@ try{
  $invalid=(new \App\Libraries\PaymentStore())->transact('HR-INVALID-URL',fn(&$r)=>$r);
  check($invalid['sessionId']==='provider-session'&&$invalid['status']==='creating'&&$invalid['failureCode']==='invalid-checkout','Preserve successful provider session despite invalid URL');
  $calls=$paymentCalls;$response=controller()->start('HR-INVALID-URL');check($calls===$paymentCalls&&$response->headers['Location']!=='https://untrusted.example/checkout','Invalid checkout cannot redirect or create duplicate');
+ if(isset($runtimeStore)){$runtimeStore->verify();check((glob(WRITEPATH.'ipaymu/*.json')?:[])===[],'SQL callbacks never write JSON');}
  echo "Passed payment controller: CSRF, origin, ownership, confirmation, duplicate checkout, forged callback, callback token, server verification, durable paid status, replay and ambiguous timeout.\n";
-}finally{foreach(glob(WRITEPATH.'ipaymu/*')?:[] as $f)unlink($f);@rmdir(WRITEPATH.'ipaymu');@rmdir(WRITEPATH);}
+}finally{foreach(glob(WRITEPATH.'ipaymu/*')?:[] as $f)unlink($f);@rmdir(WRITEPATH.'ipaymu');if(is_file(WRITEPATH.'storage-runtime.lock'))unlink(WRITEPATH.'storage-runtime.lock');@rmdir(WRITEPATH);}
 }
 
 

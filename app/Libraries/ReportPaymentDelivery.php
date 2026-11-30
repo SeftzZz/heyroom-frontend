@@ -21,7 +21,7 @@ class ReportPaymentDelivery
     {
         if(!filter_var(env('reportsApi.enabled',false),FILTER_VALIDATE_BOOLEAN))return ['disabled'=>true,'accepted'=>0,'pending'=>0];
         $sent=0;$pending=0;
-        foreach(glob(WRITEPATH.'ipaymu/*.json')?:[] as $file){$r=json_decode(file_get_contents($file),true,64,JSON_THROW_ON_ERROR);if(($r['status']??'')!=='paid'||($r['mode']??'')!=='production'||!empty($r['reportDispatchedAt']))continue;
+        foreach((new PaymentStore())->all() as $r){if(($r['status']??'')!=='paid'||($r['mode']??'')!=='production'||!empty($r['reportDispatchedAt']))continue;
             try{self::dispatch($r['bookingId'],$r);$sent++;}catch(\Throwable){$pending++;}
         }
         return ['accepted'=>$sent,'pending'=>$pending];
