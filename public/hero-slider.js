@@ -3,7 +3,7 @@
  let slides=[],index=0,timer=null,interval=6500,paused=false,hover=false,touchStart=null;const motion=matchMedia('(prefers-reduced-motion: reduce)');
  const lang=()=>localStorage.getItem('heyroom-lang')==='en'?'en':'id',txt=v=>typeof v==='string'?v:(v?.[lang()]||v?.id||'');
  const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const safeHref=value=>{if(value==='#destinations')return '#hotels';try{const u=new URL(value,location.href);return ['https:','http:'].includes(u.protocol)?value:'#search'}catch{return '#search'}};
+ const safeHref=value=>{try{const u=new URL(value,location.href);return ['https:','http:'].includes(u.protocol)?value:'#search'}catch{return '#search'}};
  function stop(){clearTimeout(timer);timer=null}
  function schedule(){stop();if(slides.length>1&&!paused&&!hover&&!hero.contains(document.activeElement)&&!document.hidden&&!motion.matches)timer=setTimeout(()=>show(index+1),interval)}
  function show(next){index=(next+slides.length)%slides.length;hero.querySelectorAll('.hero-slide').forEach((el,i)=>{let active=i===index;el.classList.toggle('is-active',active);el.setAttribute('aria-hidden',String(!active));el.inert=!active});hero.querySelectorAll('[data-slide]').forEach((b,i)=>{b.setAttribute('aria-pressed',String(i===index))});hero.querySelector('.hero-slide-count').textContent=`${String(index+1).padStart(2,'0')} / ${String(slides.length).padStart(2,'0')}`;schedule()}
