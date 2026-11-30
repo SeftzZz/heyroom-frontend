@@ -26,10 +26,9 @@ class IpaymuDiagnose extends BaseCommand
         }
         $id=$params[0]??null;if($id===null)return;
         if(!preg_match('/^[A-Za-z0-9-]{1,100}$/',$id)){CLI::error('Invalid booking ID.');return;}
-        $path=WRITEPATH.'ipaymu/'.hash('sha256',$id).'.json';
-        if(!is_file($path)){CLI::write('Checkout record: not created');return;}
         try {
-            $r=json_decode(file_get_contents($path),true,32,JSON_THROW_ON_ERROR);
+            $r=(new \App\Libraries\PaymentStore())->transact($id,fn(&$record)=>$record);
+            if(!$r){CLI::write('Checkout record: not created');return;}
             CLI::write('Record mode: '.($r['mode']??'unknown'));
             CLI::write('Record status: '.($r['status']??'unknown'));
             CLI::write('Stored checkout URL: '.($api->checkoutUrl($r['url']??'')?'valid':'missing / invalid / different environment'));
