@@ -12,7 +12,7 @@ class PublishedContent
             return ['modules'=>$this->defaults(),'source'=>'unavailable'];
         }
         $integrated=function_exists('env')&&filter_var(env('reportsApi.enabled',false),FILTER_VALIDATE_BOOLEAN);
-        $key='heyroom_content_backend_v5_'.($integrated?'report_':'cms_').sha1($base);
+        $key='heyroom_content_backend_v6_'.($integrated?'report_':'cms_').sha1($base);
         $cache=cache();
         $cached=$cache->get($key);
         if(is_array($cached)) {return ['source'=>'cache']+$cached;}
@@ -51,6 +51,11 @@ class PublishedContent
                     foreach($h['roomTypes'] as $n=>&$room){$photo=$visual['roomTypes'][$n%count($visual['roomTypes'])];if(empty($room['image'])&&empty($room['gallery'])){$room['image']=$photo['image'];$room['gallery']=$photo['gallery']??[];}$room['image']=$room['image']??($room['gallery'][0]??$photo['image']);if($room['image']==='')$room['image']=$room['gallery'][0]??$photo['image'];$room['gallery']=array_values(array_unique(array_merge([$room['image']],$room['gallery']??[])));}unset($room);
                 }unset($h);$visualSlides=json_decode(file_get_contents(APPPATH.'Data/hero-slides.json'),true,32,JSON_THROW_ON_ERROR);
                 if(empty($modules['hero-slides']['slides']))$modules['hero-slides']=$visualSlides;else foreach($modules['hero-slides']['slides'] as $i=>&$slide)$slide['image']=$visualSlides['slides'][$i%count($visualSlides['slides'])]['image'];unset($slide);
+            }
+            if($integrated||array_filter($modules['hotels'],static fn($h)=>!empty($h['reportManaged']))){
+                $saved=$modules['hotel-partners']??[];$partners=[];
+                foreach($modules['hotels'] as $i=>$h){$match=[];foreach($saved as $p)if(empty($p['isDemo'])&&(!empty($p['reportHotelId'])?($p['reportHotelId']===($h['reportHotelId']??null)):((string)($p['hotelId']??'')===(string)$h['id'])))$match[]=$p;$p=count($match)===1?$match[0]:[];$demo='assets/hotel-logos/hotel-'.($i%8+1).'.svg';$partners[]=['hotelId'=>$h['id'],'reportHotelId'=>$h['reportHotelId']??'','logo'=>!empty($p['logo'])?$p['logo']:$demo,'logoIsDemo'=>empty($p['logo']),'fallbackLogo'=>$demo,'active'=>$p['active']??true,'isDemo'=>false,'sortOrder'=>$p['sortOrder']??$i];}
+                usort($partners,static fn($a,$b)=>$a['sortOrder']<=>$b['sortOrder']);$modules['hotel-partners']=$partners;
             }
             $modules=array_replace($this->defaults(),$modules);
             $data=['modules'=>$modules,'revisions'=>$value['revisions']??[]];
