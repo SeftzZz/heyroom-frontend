@@ -45,7 +45,7 @@ function meta(name,value,property=false){if(!value)return;let node=document.head
 let navStamp='',footerStamp='';
 function apply(){
  const s={...get('site-settings',{}),contact:get('contact-content')?.active===true?get('contact-content'):get('site-settings',{}).contact},navigation=get('navigation'),pages=get('pages',{}),home=document.getElementById('searchForm');
- for(const img of document.querySelectorAll('.brand img')){if(s.brand?.logo){const src=new URL(s.brand.logo,window.HeyBaseUrl||location.origin+'/').href;if(img.src!==src)img.src=src;}if(s.brand?.name)img.alt=localized(s.brand.name);}
+ for(const img of document.querySelectorAll('.brand img')){if(s.brand?.logo){const logo=new URL(s.brand.logo,window.HeyBaseUrl||location.origin+'/');if(logo.pathname.endsWith('/assets/heyroom-logo.png'))logo.searchParams.set('v','logo-20261201');const src=logo.href;if(img.src!==src)img.src=src;}if(s.brand?.name)img.alt=localized(s.brand.name);}
  if(s.brand?.primaryColor&&/^#[a-f0-9]{6}$/i.test(s.brand.primaryColor)){
   document.documentElement.style.setProperty('--navy',s.brand.primaryColor);
   document.documentElement.style.setProperty('--primary',s.brand.primaryColor);
