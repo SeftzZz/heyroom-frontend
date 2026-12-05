@@ -32,3 +32,6 @@ $routes->post('ipaymu/notify/(:segment)/(:segment)', 'Payments::notify/$1/$2');
 
 
 $routes->post('payment/(:segment)/check-auth', 'Payments::checkAuth/$1');
+
+
+$routes->post('doku/notify', 'Payments::dokuNotify');
