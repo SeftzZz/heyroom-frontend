@@ -57,7 +57,10 @@ try{
  check(\App\Libraries\Doku::money('150000.00')===150000&&\App\Libraries\Doku::money('1e5')===null,'Strict IDR money');
  if(in_array('--sql',$argv??[],true)){
   require_once __DIR__.'/../app/Libraries/Runtime/Store.php';
-  \App\Libraries\Runtime\Schema::create($db=new \PDO('sqlite::memory:'),'frontend');
+  $dsn=getenv('RUNTIME_TEST_FRONTEND_DSN');
+  $db=new \PDO($dsn?:'sqlite::memory:',getenv('RUNTIME_TEST_USER')?:null,getenv('RUNTIME_TEST_PASSWORD')?:null);
+  if($dsn){$database=$db->query('SELECT DATABASE()')->fetchColumn();check(is_string($database)&&preg_match('/^heyroom_test_[a-z0-9_]+$/D',$database),'Disposable SQL target only');check($db->query('SHOW TABLES')->fetchColumn()===false,'SQL target must be empty');}
+  \App\Libraries\Runtime\Schema::create($db,'frontend');
   $runtime=new \App\Libraries\Runtime\Store($db,'frontend');
   require_once __DIR__.'/../app/Libraries/RuntimeStorage.php';
   (new \ReflectionProperty(\App\Libraries\RuntimeStorage::class,'store'))->setValue(null,$runtime);$settings['heyroom.storage']='mysql';

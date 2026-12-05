@@ -164,7 +164,7 @@ else $notice=$en?'Review your booking, accept the terms below, then continue to 
 <button class="nav-cta payment-action" type="submit"><?= $en?'Check payment status':'Periksa status pembayaran' ?></button>
 </form>
 <?php endif; ?>
-<?php if($providerLabel==='DOKU'&&$canResume&&$canRefresh): ?><form method="post" action="<?= esc(base_url('payment/'.$booking['id'].'/refresh'),'attr') ?>"><input type="hidden" name="payment_csrf" value="<?= esc($paymentCsrf,'attr') ?>"><button class="payment-action" type="submit"><?= $en?'Check payment status':'Periksa status pembayaran' ?></button></form><?php endif; ?>
+<?php if($providerLabel==='DOKU'&&$canResume&&$canRefresh): ?><form method="post" action="<?= esc(base_url('payment/'.$booking['id'].'/refresh'),'attr') ?>"><input type="hidden" name="payment_csrf" value="<?= esc($paymentCsrf,'attr') ?>"><button class="button payment-check" type="submit"><?= $en?'Check payment status':'Periksa status pembayaran' ?></button></form><?php endif; ?>
 <p class="payment-help"><?= $en?'Need help?':'Butuh bantuan?' ?> <a href="<?= esc(base_url('contact'),'attr') ?>"><?= $en?'Contact HeyRoom':'Hubungi HeyRoom' ?></a></p>
 </section><?php endforeach; ?>
 </main><footer class="member-footer">© <?= date('Y') ?> HeyRoom</footer>

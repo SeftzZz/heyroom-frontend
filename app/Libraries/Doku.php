@@ -49,6 +49,7 @@ final class Doku
     }
     public static function money(mixed $value): ?int
     {
+        if(is_float($value)&&is_finite($value)&&floor($value)===$value&&$value>0&&$value<=999999999999)return (int)$value;
         if(is_int($value))return $value>0&&$value<=999999999999?$value:null;
         if(is_string($value)&&preg_match('/^[0-9]{1,12}(?:\.0{1,2})?$/D',$value)&&((int)$value)>0)return (int)$value;
         return null;
