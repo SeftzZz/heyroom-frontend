@@ -1,0 +1,48 @@
+name: DOKU Checkout verification
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  checkout:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_sqlite
+      - run: php -l app/Libraries/Doku.php
+      - run: php -l app/Controllers/DokuPaymentFlow.php
+      - run: php tests/doku-checkout.php
+      - run: php tests/doku-checkout.php --sql
+      - run: php tests/ipaymu-controller.php
+      - run: php tests/payment-layout.php
+      - run: php tests/report-payments.php
+  sql-payments:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        database: ['mysql:8.0', 'mariadb:10.11']
+    services:
+      db:
+        image: ${{ matrix.database }}
+        env:
+          MYSQL_ROOT_PASSWORD: fixture-only-password
+          MYSQL_ROOT_HOST: '%'
+          MYSQL_DATABASE: heyroom_test_doku
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pfixture-only-password"
+          --health-interval=10s --health-timeout=5s --health-retries=12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_mysql
+      - run: php tests/doku-checkout.php --sql
+        env:
+          RUNTIME_TEST_USER: root
+          RUNTIME_TEST_PASSWORD: fixture-only-password
+          RUNTIME_TEST_FRONTEND_DSN: mysql:host=127.0.0.1;port=${{ job.services.db.ports[3306] }};dbname=heyroom_test_doku;charset=utf8mb4

@@ -1,8 +1,10 @@
 <?php
 namespace App\Controllers;
 use App\Libraries\{Ipaymu,PaymentStore,MemberSnapshot,PublishedContent};
+require_once __DIR__.'/DokuPaymentFlow.php';
 class Payments extends BaseController
 {
+    use DokuPaymentFlow;
     protected $helpers=['url'];
     private function context(string $id): array
     {
@@ -19,6 +21,7 @@ class Payments extends BaseController
     }
     public function show(string $id)
     {
+        try{if($this->useDoku($id))return $this->dokuShow($id);}catch(\Throwable){return $this->response->setStatusCode(503)->setBody('Payment storage unavailable.');}
         $this->response->setHeader('Cache-Control','no-store')->setHeader('Referrer-Policy','same-origin');
         if(!session()->get('member_token'))return redirect()->to(base_url('login?returnTo=member'));
         try{[$snapshot,$booking]=$this->context($id);}catch(\CodeIgniter\Exceptions\PageNotFoundException $e){throw $e;}catch(\Throwable $e){return $this->response->setStatusCode(503)->setBody('Data pemesanan belum tersedia. Silakan masuk ulang atau hubungi support@heyroom.id.');}
@@ -40,6 +43,7 @@ class Payments extends BaseController
     }
     public function start(string $id)
     {
+        try{if($this->useDoku($id))return $this->dokuStart($id);}catch(\Throwable){return $this->response->setStatusCode(503)->setBody('Payment storage unavailable.');}
         if(!$this->authorizedPost())return $this->response->setStatusCode(403)->setBody('Forbidden');
         try{
             [$snapshot,$booking]=$this->context($id);$api=Ipaymu::configured();
@@ -49,7 +53,7 @@ class Payments extends BaseController
             $created=$store->transact($id,function(&$r)use($booking,$snapshot,$notifyToken,$api){
                 $history=[];
                 if($r!==null){
-                    if($r['userId']!==$snapshot['user']['id']||$r['amount']!==(int)$booking['total']||$r['mode']!==$api->mode())throw new \RuntimeException('payment-changed');
+                    if(($r['provider']??'ipaymu')!=='ipaymu'||$r['userId']!==$snapshot['user']['id']||$r['amount']!==(int)$booking['total']||$r['mode']!==$api->mode())throw new \RuntimeException('payment-changed');
                     if(!PaymentStore::retryableRejection($r))return false;
                     $history=$r['previousAttempts']??[];$old=$r;unset($old['previousAttempts']);$history[]=$old;
                 }
@@ -112,6 +116,7 @@ class Payments extends BaseController
     }
     public function refresh(string $id)
     {
+        try{if($this->useDoku($id))return $this->dokuRefresh($id);}catch(\Throwable){return $this->response->setStatusCode(503)->setBody('Payment storage unavailable.');}
         if(!$this->authorizedPost())return $this->response->setStatusCode(403)->setBody('Forbidden');
         try{[$s,$b]=$this->context($id);$api=Ipaymu::configured();$store=new PaymentStore();$r=$store->transact($id,fn(&$r)=>$r);
             if($r&&$r['userId']===$s['user']['id']&&$r['mode']===$api->mode()&&!empty($r['transactionId'])){$updated=$api->verify($r,$r['transactionId']);$store->transact($id,function(&$r)use($updated){if($r['status']!=='refunded'&&($r['status']!=='paid'||$updated['status']==='refunded'))$r=$updated;});if(filter_var(env('reportsApi.enabled',false),FILTER_VALIDATE_BOOLEAN))\App\Libraries\ReportPaymentDelivery::dispatch($id,$updated);}
@@ -128,7 +133,7 @@ class Payments extends BaseController
             if($form)parse_str($this->request->getBody(),$data);else $data=json_decode($this->request->getBody(),true,32,JSON_THROW_ON_ERROR);
             if(!is_array($data))throw new \InvalidArgumentException();
             $store=new PaymentStore();$r=$store->transact($id,fn(&$r)=>$r);$api=Ipaymu::configured();
-            if(!$r||!hash_equals($r['notifyHash'],hash('sha256',$token))||$r['mode']!==$api->mode()||!$api->validCallback($data,$this->request->getHeaderLine('X-Signature')?:($data['signature']??''),$form))return $this->response->setStatusCode(401)->setJSON(['error'=>'invalid-notification']);
+            if(!$r||($r['provider']??'ipaymu')!=='ipaymu'||!hash_equals($r['notifyHash'],hash('sha256',$token))||$r['mode']!==$api->mode()||!$api->validCallback($data,$this->request->getHeaderLine('X-Signature')?:($data['signature']??''),$form))return $this->response->setStatusCode(401)->setJSON(['error'=>'invalid-notification']);
             if(empty($r['sessionId']))return $this->response->setStatusCode(503)->setJSON(['error'=>'retry-later']);
             $updated=$api->verify($r,(string)($data['trx_id']??''));
             $store->transact($id,function(&$r)use($updated){if($r['status']!=='refunded'&&($r['status']!=='paid'||$updated['status']==='refunded'))$r=$updated;});
@@ -138,6 +143,7 @@ class Payments extends BaseController
         catch(\Throwable $e){return $this->response->setStatusCode(503)->setJSON(['error'=>'verification-unavailable']);}
     }
 }
+
 
 
 

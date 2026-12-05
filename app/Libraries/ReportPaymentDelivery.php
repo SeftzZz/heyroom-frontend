@@ -11,6 +11,7 @@ class ReportPaymentDelivery
         $base=rtrim(config('PublishedContent')->baseURL,'/');$parts=parse_url($base);
         if(($parts['scheme']??'')!=='https'||isset($parts['user'])||isset($parts['pass'])||isset($parts['query'])||isset($parts['fragment']))throw new \RuntimeException('invalid-backend-url');
         $data=array_intersect_key($record,array_flip(['bookingId','userId','amount','reference','mode','status','verifiedAt']));
+        $data['provider']=($record['provider']??'ipaymu')==='doku'?'doku':'ipaymu';
         $body=json_encode($data,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES);$time=(string)time();$nonce=bin2hex(random_bytes(16));
         $r=service('curlrequest')->post($base.'/api/v1/member/payment',['body'=>$body,'headers'=>['Content-Type'=>'application/json','Accept'=>'application/json','X-HeyRoom-Time'=>$time,'X-HeyRoom-Nonce'=>$nonce,'X-HeyRoom-Signature'=>hash_hmac('sha256',"payment\n".$time."\n".$nonce."\n".$body,$key)],'timeout'=>15,'connect_timeout'=>5,'http_errors'=>false,'allow_redirects'=>false]);
         $value=json_decode($r->getBody(),true,32,JSON_THROW_ON_ERROR);
@@ -27,3 +28,4 @@ class ReportPaymentDelivery
         return ['accepted'=>$sent,'pending'=>$pending];
     }
 }
+

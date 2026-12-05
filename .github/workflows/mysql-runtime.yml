@@ -24,12 +24,15 @@ jobs:
     env:
       RUNTIME_TEST_USER: root
       RUNTIME_TEST_PASSWORD: fixture-only-password
-      RUNTIME_TEST_FRONTEND_DSN: mysql:host=127.0.0.1;port=${{ job.services.db.ports[3306] }};dbname=heyroom_test_frontend;charset=utf8mb4
     steps:
       - uses: actions/checkout@v4
+      - name: Configure disposable database endpoints
+        run: |
+          echo 'RUNTIME_TEST_FRONTEND_DSN=mysql:host=127.0.0.1;port=${{ job.services.db.ports[3306] }};dbname=heyroom_test_frontend;charset=utf8mb4' >> "$GITHUB_ENV"
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
           extensions: pdo_mysql, pdo_sqlite, mbstring
       - run: php tests/ipaymu-controller.php --sql
       - run: php tests/runtime-guards.php
+
