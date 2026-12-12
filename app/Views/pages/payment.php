@@ -85,6 +85,17 @@ $status=$record['status']??'unpaid';
 $rejected=\App\Libraries\PaymentStore::retryableRejection($record);
 $canStart=$record===null||$rejected;
 $canResume=!empty($checkoutUrl);
+$paymentMethods = $isDoku && $canResume && is_array($record['paymentMethods'] ?? null)
+    ? $record['paymentMethods']
+    : [];
+$paymentMethodLabels = [
+    'VIRTUAL_ACCOUNT_DOKU' => 'Virtual Account',
+    'CREDIT_CARD' => 'Credit Card',
+    'ONLINE_TO_OFFLINE_ALFA' => 'Alfa Group',
+    'ONLINE_TO_OFFLINE_INDOMARET' => 'Indomaret',
+    'EMONEY_DOKU' => 'e-Wallet',
+    'PEER_TO_PEER_AKULAKU' => 'Akulaku',
+];
 $canRefresh=$record&&(($isDoku&&in_array($status,['pending','creating'],true))||($status==='pending'&&!$canResume));
 ?>
 <main class="wrap information-page payment-card" data-information-page="payment">
@@ -151,6 +162,16 @@ else $notice=$en?'Review your booking, accept the terms below, then continue to 
 ?>
 <p class="payment-status" role="status"><?= esc($notice) ?></p>
 <?php if($canResume): ?>
+<?php if($paymentMethods): ?>
+<div class="payment-booking">
+<h3><?= $en?'Available payment methods':'Metode pembayaran tersedia' ?></h3>
+<ul class="payment-room-list">
+<?php foreach($paymentMethods as $method): ?>
+<li><?= esc($paymentMethodLabels[$method] ?? ucwords(strtolower(str_replace('_',' ',$method)))) ?></li>
+<?php endforeach; ?>
+</ul>
+</div>
+<?php endif; ?>
 <a class="nav-cta payment-action" href="<?= esc($checkoutUrl,'attr') ?>">Online Payment ↗</a>
 <?php elseif($canStart): ?>
 <form class="information-payment" method="post" action="<?= esc(base_url('payment/'.$booking['id'].'/start'),'attr') ?>">

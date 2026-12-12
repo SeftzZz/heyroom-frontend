@@ -26,10 +26,12 @@ foreach (['iPaymu', 'DOKU'] as $provider) {
     $vars['providerLabel'] = $provider;
     $vars['record'] = ['status' => 'pending', 'reference' => 'HR-REF', 'mode' => 'sandbox'];
     $vars['checkoutUrl'] = 'https://checkout.example.test/session';
+    $vars['record']['paymentMethods'] = ['VIRTUAL_ACCOUNT_DOKU','CREDIT_CARD'];
     $html = (new LayoutHarness())->render($vars);
     check(substr_count($html, 'Online Payment ↗') === 2, 'Neutral checkout CTA in both languages');
     check(!preg_match('/ipaymu|doku/i', strip_tags($html)), 'Provider names are absent from visible payment text');
     check(str_contains($html, 'href="https://checkout.example.test/session"'), 'Provider checkout URL retained');
+    check(str_contains($html, 'Metode pembayaran tersedia') === ($provider === 'DOKU'), 'Show methods only for a resumable DOKU session');
     check(str_contains($html, '/refresh') === ($provider === 'DOKU'), 'Provider-specific refresh behavior retained');
 }
 echo "Passed payment layout: one primary action, no diagnostic controls/raw errors, consent, checkout reuse and completed payment states.\n";

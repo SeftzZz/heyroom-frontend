@@ -59,7 +59,10 @@ trait DokuPaymentFlow
                 });
             }
             $record=$store->transact($id,static fn(&$r)=>$r);
-            if($record['status']==='pending'&&$api->checkoutUrl($record['url']??''))return redirect()->to($record['url'],303);
+            if($record['status']==='pending'&&$api->checkoutUrl($record['url']??'')){
+                $destination = empty($record['paymentMethods']) ? $record['url'] : base_url('payment/'.$id);
+                return redirect()->to($destination,303);
+            }
             throw new \RuntimeException('payment-review-required');
         }catch(\Throwable){
             session()->setFlashdata('payment_message','Pembayaran belum dapat dilanjutkan. Jika dana sudah terpotong, jangan membayar ulang; hubungi bantuan.');

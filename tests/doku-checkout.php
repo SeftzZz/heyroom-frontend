@@ -24,7 +24,7 @@ class Transport {
   if($method==='POST'){
    $calls++;$lastPayload=json_decode($options['body'],true);
    if($transportMode==='timeout')throw new \RuntimeException('fixture-timeout');
-   $r->json=['response'=>['order'=>$lastPayload['order']+['session_id'=>'fixture-session'],'payment'=>['url'=>$transportMode==='evil-url'?'https://evil.test/pay':'https://sandbox.doku.com/checkout-link-v2/fixture-token','expired_date'=>'20261210235959']]];
+   $r->json=['response'=>['order'=>$lastPayload['order']+['session_id'=>'fixture-session'],'payment'=>['url'=>$transportMode==='evil-url'?'https://evil.test/pay':'https://sandbox.doku.com/checkout-link-v2/fixture-token','expired_date'=>'20261210235959','payment_method_types'=>['VIRTUAL_ACCOUNT_DOKU','CREDIT_CARD','CREDIT_CARD','<invalid>']]]];
   }else{
    $statusCalls++;$reference=basename($url);$record=null;foreach((new \App\Libraries\PaymentStore())->all() as $x)if($x['reference']===$reference)$record=$x;
    $r->json=event($record,'SUCCESS');
@@ -69,10 +69,11 @@ try{
  $c=controller();$c->request->headers['Origin']='https://evil.test';check($c->start('HR-DOKU')->status===403,'Origin check');
  $snapshot['user']['id']='other';controller()->start('HR-DOKU');check($calls===0,'Ownership');$snapshot['user']['id']='member-a';
  $c=controller();$c->request->post['consent']='no';$c->start('HR-DOKU');check($calls===0,'Consent');
- $res=controller()->start('HR-DOKU');check($res->status===303&&($res->headers['Location']??'')==='https://sandbox.doku.com/checkout-link-v2/fixture-token','DOKU checkout redirect');
+ $res=controller()->start('HR-DOKU');check($res->status===303&&($res->headers['Location']??'')==='https://heyroom.test/payment/HR-DOKU','Return to booking to show API payment methods');
  check($lastPayload['order']['amount']===150000&&$lastPayload['additional_info']['override_notification_url']==='https://heyroom.test/doku/notify','Authoritative amount and callback');
  controller()->start('HR-DOKU');check($calls===1,'Repeated start reuses attempt');
  $r=row();check($r['status']==='pending','Redirect never marks paid');
+ check($r['paymentMethods']===['VIRTUAL_ACCOUNT_DOKU','CREDIT_CARD'],'Persist unique validated API payment methods');
  $c=notification($r);$c->request->headers['Signature']='HMACSHA256=forged';check($c->dokuNotify()->status===401&&row()['status']==='pending','Forged callback rejected');
  $c=notification($r);$c->request->body.=' ';check($c->dokuNotify()->status===401,'Exact raw bytes');
  $data=event($r);$data['order']['amount']=149999;check(notification($r,$data)->dokuNotify()->status===503&&row()['status']==='pending','Amount mismatch');
