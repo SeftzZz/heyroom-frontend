@@ -80,18 +80,18 @@ body.dark .payment-booking{background:#143353;border-color:#284460}
 <?= $this->section('content') ?>
 <?= $this->include('partials/header_member') ?>
 <?php
-$providerLabel=($providerLabel??'iPaymu')==='DOKU'?'DOKU':'iPaymu';
+$isDoku=($providerLabel??null)==='DOKU';
 $status=$record['status']??'unpaid';
 $rejected=\App\Libraries\PaymentStore::retryableRejection($record);
 $canStart=$record===null||$rejected;
 $canResume=!empty($checkoutUrl);
-$canRefresh=$record&&(($providerLabel==='DOKU'&&in_array($status,['pending','creating'],true))||($status==='pending'&&!$canResume));
+$canRefresh=$record&&(($isDoku&&in_array($status,['pending','creating'],true))||($status==='pending'&&!$canResume));
 ?>
 <main class="wrap information-page payment-card" data-information-page="payment">
 <?php foreach(['id','en'] as $l): $en=$l==='en'; ?>
 <section data-page-lang="<?= $l ?>" lang="<?= $l ?>" <?= $en?'hidden':'' ?>>
 <a class="information-back" href="<?= esc(base_url('member#bookings'),'attr') ?>"><?= $en?'← My bookings':'← Pemesanan saya' ?></a>
-<p class="information-eyebrow">HEY!ROOM · <?= esc(strtoupper($providerLabel)) ?></p>
+<p class="information-eyebrow">HEY!ROOM · ONLINE PAYMENT</p>
 <h1><?= $en?'Complete payment':'Selesaikan pembayaran' ?></h1>
 <div class="payment-details payment-details-visible"><h3><?= $en?'Payment details':'Rincian pembayaran' ?></h3>
 <p><?= $en?'Booking status':'Status pesanan' ?>: <?= esc($bookingStatus??$booking['status']??'') ?></p>
@@ -144,19 +144,19 @@ elseif(!$enabled)$notice=$en?'Online payment is temporarily unavailable. Please 
 elseif(!$eligible)$notice=$en?'This booking cannot be paid online yet. Please contact the hotel team.':'Pesanan ini belum dapat dibayar online. Silakan hubungi tim hotel.';
 elseif($status==='creating')$notice=$en?'Your previous payment request needs review. Contact support before retrying.':'Permintaan pembayaran sebelumnya perlu diperiksa. Hubungi bantuan sebelum mencoba ulang.';
 elseif($rejected||($message&&$canStart))$notice=$en?'Payment has not started. If the problem continues, contact support with your booking reference.':'Pembayaran belum berhasil dimulai. Jika kendala berlanjut, hubungi bantuan dengan nomor pesanan Anda.';
-elseif($canResume)$notice=$en?'Continue to '.$providerLabel.' to choose a payment method and complete payment.':'Lanjutkan ke '.$providerLabel.' untuk memilih metode dan menyelesaikan pembayaran.';
+elseif($canResume)$notice=$en?'Continue to choose a payment method and complete your payment.':'Lanjutkan untuk memilih metode dan menyelesaikan pembayaran.';
 elseif($status==='pending')$notice=$en?'Waiting for payment verification. If funds were deducted, do not pay again.':'Menunggu verifikasi pembayaran. Jika saldo sudah terpotong, jangan membayar ulang.';
 elseif(in_array($status,['failed','cancelled','expired'],true))$notice=$en?'Please contact support to continue this payment.':'Silakan hubungi bantuan untuk melanjutkan pembayaran ini.';
-else $notice=$en?'Review your booking, accept the terms below, then continue to '.$providerLabel.'.':'Periksa pesanan, setujui ketentuan di bawah, lalu lanjutkan ke '.$providerLabel.'.';
+else $notice=$en?'Review your booking, accept the terms below, then continue to online payment.':'Periksa pesanan, setujui ketentuan di bawah, lalu lanjutkan ke pembayaran online.';
 ?>
 <p class="payment-status" role="status"><?= esc($notice) ?></p>
 <?php if($canResume): ?>
-<a class="nav-cta payment-action" href="<?= esc($checkoutUrl,'attr') ?>"><?= esc(($en?'Pay with ':'Bayar dengan ').$providerLabel) ?> ↗</a>
+<a class="nav-cta payment-action" href="<?= esc($checkoutUrl,'attr') ?>">Online Payment ↗</a>
 <?php elseif($canStart): ?>
 <form class="information-payment" method="post" action="<?= esc(base_url('payment/'.$booking['id'].'/start'),'attr') ?>">
 <input type="hidden" name="payment_csrf" value="<?= esc($paymentCsrf,'attr') ?>">
 <label class="payment-consent"><input type="checkbox" name="consent" value="yes" required><span> <?= $en?'I accept the':'Saya menyetujui' ?> <a href="<?= esc(base_url('terms'),'attr') ?>">Terms &amp; Conditions</a>, <a href="<?= esc(base_url('refund-policy'),'attr') ?>">Refund Policy</a> <?= $en?'and property booking terms.':'serta ketentuan properti.' ?></span></label>
-<button class="nav-cta payment-action" type="submit" <?= !$enabled||!$eligible?'disabled aria-disabled="true"':'' ?>><?= esc(($en?'Pay with ':'Bayar dengan ').$providerLabel) ?> ↗</button>
+<button class="nav-cta payment-action" type="submit" <?= !$enabled||!$eligible?'disabled aria-disabled="true"':'' ?>>Online Payment ↗</button>
 </form>
 <?php elseif($canRefresh): ?>
 <form method="post" action="<?= esc(base_url('payment/'.$booking['id'].'/refresh'),'attr') ?>">
@@ -164,7 +164,7 @@ else $notice=$en?'Review your booking, accept the terms below, then continue to 
 <button class="nav-cta payment-action" type="submit"><?= $en?'Check payment status':'Periksa status pembayaran' ?></button>
 </form>
 <?php endif; ?>
-<?php if($providerLabel==='DOKU'&&$canResume&&$canRefresh): ?><form method="post" action="<?= esc(base_url('payment/'.$booking['id'].'/refresh'),'attr') ?>"><input type="hidden" name="payment_csrf" value="<?= esc($paymentCsrf,'attr') ?>"><button class="button payment-check" type="submit"><?= $en?'Check payment status':'Periksa status pembayaran' ?></button></form><?php endif; ?>
+<?php if($isDoku&&$canResume&&$canRefresh): ?><form method="post" action="<?= esc(base_url('payment/'.$booking['id'].'/refresh'),'attr') ?>"><input type="hidden" name="payment_csrf" value="<?= esc($paymentCsrf,'attr') ?>"><button class="button payment-check" type="submit"><?= $en?'Check payment status':'Periksa status pembayaran' ?></button></form><?php endif; ?>
 <p class="payment-help"><?= $en?'Need help?':'Butuh bantuan?' ?> <a href="<?= esc(base_url('contact'),'attr') ?>"><?= $en?'Contact HeyRoom':'Hubungi HeyRoom' ?></a></p>
 </section><?php endforeach; ?>
 </main><footer class="member-footer">© <?= date('Y') ?> HeyRoom</footer>
