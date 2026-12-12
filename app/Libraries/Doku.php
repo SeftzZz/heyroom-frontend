@@ -82,7 +82,16 @@ final class Doku
         if(($response['order']['invoice_number']??null)!==$record['reference']||self::money($response['order']['amount']??null)!==$record['amount']||($response['order']['currency']??'IDR')!=='IDR')throw new \RuntimeException('doku-checkout-mismatch');
         $url=$response['payment']['url']??'';
         if(!is_string($url)||!$this->checkoutUrl($url))throw new \RuntimeException('invalid-doku-checkout');
-        return ['url'=>$url,'sessionId'=>(string)($response['order']['session_id']??''),'providerExpiresAt'=>(string)($response['payment']['expired_date']??'')];
+        $methods = [];
+        foreach ((array) ($response['payment']['payment_method_types'] ?? []) as $code) {
+            if (is_string($code) && preg_match('/^[A-Z][A-Z0-9_]{1,63}$/D', $code)) {
+                $methods[$code] = $code;
+                if (count($methods) >= 40) {
+                    break;
+                }
+            }
+        }
+        return ['url'=>$url,'paymentMethods'=>array_values($methods),'sessionId'=>(string)($response['order']['session_id']??''),'providerExpiresAt'=>(string)($response['payment']['expired_date']??'')];
     }
     /** Called only after an authentic notification or an authenticated HTTPS status response. */
     public function reconcile(array $record,array $data,string $source): array
